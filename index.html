@@ -1,1199 +1,2013 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profondità di Campo (DoF) — Simulatore Fotografico Interattivo</title>
-    <meta name="theme-color" content="#090e1a">
-    <meta name="description" content="Simulatore fotografico interattivo di Profondità di Campo (DoF) e Distanza Iperfocale — Corso di Fotografia Accademia Albertina 2026">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Simulatore DoF">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-    <link rel="apple-touch-icon" href="./icons/icon-192.png">
-    <!-- Tailwind CSS per layout reattivo e design moderno -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esposimetro Fotografico</title>
+  <meta name="theme-color" content="#8f8f8f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Esposimetro" />
+  <meta name="description" content="Esposimetro fotografico e Triangolo dell'Esposizione interattivo — Corso di Fotografia Accademia Albertina, prof. F. Amerio." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    /* Reset base (equivalente a Tailwind Preflight) */
+    *, ::before, ::after {
+      box-sizing: border-box;
+      border-width: 0;
+      border-style: solid;
+      border-color: #e5e7eb;
+    }
 
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #090e1a;
-            color: #e2e8f0;
-            overflow-x: hidden;
-        }
+    html {
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
 
-        .font-mono-math {
-            font-family: 'JetBrains Mono', monospace;
-        }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #8f8f8f;
+      color: #000000;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
 
-        /* Stile personalizzato per gli slider */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: #1e293b;
-            height: 6px;
-            border-radius: 999px;
-            outline: none;
-        }
+    h1, h2, h3, h4, h5, h6 {
+      font-size: inherit;
+      font-weight: inherit;
+      margin: 0;
+    }
 
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #38bdf8;
-            cursor: pointer;
-            border: 2px solid #0f172a;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-            transition: transform 0.15s ease;
-        }
+    p {
+      margin: 0;
+    }
 
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.15);
-        }
+    button, input, optgroup, select, textarea {
+      font-family: inherit;
+      font-size: 100%;
+      font-weight: inherit;
+      line-height: inherit;
+      color: inherit;
+      margin: 0;
+      padding: 0;
+    }
 
-        input[type="range"]::-moz-range-thumb {
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #38bdf8;
-            cursor: pointer;
-            border: 2px solid #0f172a;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-        }
+    button {
+      background-color: transparent;
+      background-image: none;
+    }
 
-        canvas {
-            touch-action: none; /* Previene lo scroll durante il trascinamento su touch */
-        }
-    </style>
+    svg {
+      display: block;
+      vertical-align: middle;
+    }
+
+    /* Classi di utilita locali (sostituzione autonoma di Tailwind CSS) */
+    .min-h-screen { min-height: 100vh; }
+    .min-h-\[18px\] { min-height: 18px; }
+    .w-full { width: 100%; }
+    .h-auto { height: auto; }
+    .max-w-\[900px\] { max-width: 900px; }
+    .max-w-\[760px\] { max-width: 760px; }
+    .max-w-md { max-width: 28rem; }
+
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .self-start { align-self: flex-start; }
+
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-6 { gap: 1.5rem; }
+    .gap-8 { gap: 2rem; }
+
+    .m-0 { margin: 0; }
+    .ml-auto { margin-left: auto; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mt-7 { margin-top: 1.75rem; }
+    .mt-8 { margin-top: 2rem; }
+
+    .p-4 { padding: 1rem; }
+    .pb-4 { padding-bottom: 1rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+
+    .font-serif { font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif; }
+    .font-bold { font-weight: 700; }
+    .font-normal { font-weight: 400; }
+    .italic { font-style: italic; }
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .leading-snug { line-height: 1.375; }
+    .leading-tight { line-height: 1.25; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .select-none { user-select: none; -webkit-user-select: none; }
+
+    .text-\[10px\] { font-size: 10px; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-\[13px\] { font-size: 13px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+
+    .text-black { color: #000000; }
+    .text-black\/85 { color: rgba(0, 0, 0, 0.85); }
+    .text-\[\#0f3d91\] { color: #0f3d91; }
+    .text-\[\#b71c1c\] { color: #b71c1c; }
+    .text-neutral-500 { color: #737373; }
+    .text-neutral-600 { color: #525252; }
+    .text-neutral-700 { color: #404040; }
+
+    .bg-white\/30 { background-color: rgba(255, 255, 255, 0.3); }
+
+    .border { border-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-black\/15 { border-color: rgba(0, 0, 0, 0.15); }
+    .border-black\/25 { border-color: rgba(0, 0, 0, 0.25); }
+    .border-black\/40 { border-color: rgba(0, 0, 0, 0.4); }
+
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:p-6 { padding: 1.5rem; }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+      .sm\:text-\[14px\] { font-size: 14px; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    }
+
+    @media (min-width: 768px) {
+      .md\:flex { display: flex; }
+      .md\:flex-row { flex-direction: row; }
+      .md\:gap-0 { gap: 0px; }
+      .md\:gap-7 { gap: 1.75rem; }
+      .md\:items-center { align-items: center; }
+      .md\:items-end { align-items: flex-end; }
+      .md\:items-start { align-items: flex-start; }
+      .md\:justify-between { justify-content: space-between; }
+      .md\:mt-10 { margin-top: 2.5rem; }
+      .md\:text-right { text-align: right; }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Riquadro bianco con bordo nero netto e angoli retti */
+    .meter-box {
+      background-color: #ffffff;
+      border: 2.5px solid #000000;
+      border-radius: 0px;
+      height: 62px;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Larghezze desktop fedeli allo schema */
+    .box-std {
+      width: 180px;
+    }
+
+    .box-ev {
+      width: 92px;
+    }
+
+    @media (max-width: 780px) {
+      .box-std,
+      .box-ev {
+        width: 100%;
+      }
+    }
+
+    /* Etichetta sopra i riquadri di inserimento */
+    .top-prompt {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #111111;
+      height: 20px;
+      line-height: 20px;
+      margin-bottom: 4px;
+      text-align: center;
+      transition: opacity 0.15s ease;
+    }
+
+    .top-prompt.is-filled {
+      opacity: 0.45;
+    }
+
+    /* Input numerici puliti per Lux, fc, EV */
+    .meter-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      color: #000000;
+      padding: 0 10px;
+    }
+
+    .meter-input:focus {
+      background-color: #fafafa;
+    }
+
+    /* Etichette sotto i riquadri */
+    .label-iso {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-weight: 700;
+      font-size: 1.45rem;
+      line-height: 1.2;
+      margin-top: 8px;
+      text-align: center;
+      color: #000000;
+    }
+
+    .label-sans {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-weight: 400;
+      font-size: 1.45rem;
+      line-height: 1.2;
+      margin-top: 8px;
+      text-align: center;
+      color: #000000;
+    }
+
+    .label-f {
+      font-family: 'Times New Roman', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 1.6rem;
+      line-height: 1.2;
+      margin-top: 8px;
+      text-align: center;
+      color: #000000;
+    }
+
+    .label-t {
+      font-family: 'Times New Roman', Georgia, serif;
+      font-weight: 400;
+      font-size: 1.55rem;
+      line-height: 1.2;
+      margin-top: 8px;
+      text-align: center;
+      color: #000000;
+    }
+
+    /* Peso tipografico stop interi vs terzi di stop */
+    .stop-full {
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .stop-third {
+      font-weight: 400;
+      color: #111111;
+    }
+
+    /* Dropdown personalizzato */
+    .dropdown-trigger {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1.2rem;
+      color: #000000;
+    }
+
+    .dropdown-trigger:focus-visible {
+      background-color: #f7f7f7;
+    }
+
+    .dropdown-arrow {
+      font-size: 0.78rem;
+      color: #222222;
+      margin-left: 8px;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .dropdown-trigger.is-empty .dropdown-arrow {
+      opacity: 0;
+    }
+
+    .dropdown-trigger.is-empty:hover .dropdown-arrow,
+    .dropdown-trigger.is-empty:focus-visible .dropdown-arrow {
+      opacity: 0.45;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 2px);
+      left: -2.5px;
+      right: -2.5px;
+      background-color: #ffffff;
+      border: 2.5px solid #000000;
+      border-radius: 0px;
+      max-height: 230px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .dropdown-item {
+      padding: 7px 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.02rem;
+      border-bottom: 1px solid #ececec;
+      background-color: #ffffff;
+    }
+
+    .dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .dropdown-item:hover,
+    .dropdown-item.is-highlighted {
+      background-color: #e6e6e6;
+    }
+
+    .dropdown-item.is-selected {
+      background-color: #d4d4d4;
+    }
+
+    /* Pulsante discreto di ripristino */
+    .reset-link {
+      background: transparent;
+      border: 1px solid #000000;
+      border-radius: 0px;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      color: #000000;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .reset-link:hover {
+      background-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Interruttore compatto "Mantieni esposizione costante" */
+    .const-exp-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border: 1px solid #000000;
+      background-color: rgba(255, 255, 255, 0.28);
+      font-size: 0.78rem;
+      color: #000000;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.12s ease;
+    }
+
+    .const-exp-toggle:hover {
+      background-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .const-exp-toggle.is-active {
+      background-color: #ffffff;
+      font-weight: 700;
+    }
+
+    .const-exp-dot {
+      width: 9px;
+      height: 9px;
+      border: 1.5px solid #000000;
+      background-color: transparent;
+      flex-shrink: 0;
+    }
+
+    .const-exp-toggle.is-active .const-exp-dot {
+      background-color: #000000;
+    }
+
+    /* Selettore formula di calibrazione diffusore */
+    .cal-switch-group {
+      display: inline-flex;
+      border: 1.5px solid #000000;
+      background-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .cal-switch-btn {
+      border: none;
+      border-right: 1px solid #000000;
+      background-color: transparent;
+      color: #000000;
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .cal-switch-btn:last-child {
+      border-right: none;
+    }
+
+    .cal-switch-btn:hover {
+      background-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .cal-switch-btn.is-active {
+      background-color: #000000;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* =====================================================================
+       TRIANGOLO DELL'ESPOSIZIONE (PARTE 2)
+       ===================================================================== */
+    .triangle-card {
+      background-color: #ffffff;
+      border: 2.5px solid #000000;
+      border-radius: 0px;
+    }
+
+    .equiv-box {
+      border: 3px solid #d32f2f;
+      background-color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px 16px;
+      text-align: center;
+    }
+
+    .lock-btn {
+      border: 1.5px solid #000000;
+      background-color: #f3f3f3;
+      color: #000000;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .lock-btn:hover {
+      background-color: #e4e4e4;
+    }
+
+    .lock-btn.is-locked {
+      background-color: #000000;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    #exposure-triangle-svg {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #exposure-triangle-svg.is-dragging {
+      touch-action: none;
+    }
+
+    .tri-handle-free {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .tri-handle-free.is-dragging {
+      cursor: grabbing;
+    }
+
+    .tri-handle-locked {
+      cursor: not-allowed;
+      touch-action: none;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex items-center justify-center px-4 py-8">
+  <main class="w-full max-w-[900px] flex flex-col justify-between gap-8">
 
-    <!-- Intestazione -->
-    <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3">
-            <div class="flex items-center gap-3.5 sm:gap-4">
-                <!-- Logo Accademia Albertina di Belle Arti di Torino -->
-                <div class="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 p-0.5 shadow-lg shadow-black/40 border border-amber-500/40 flex items-center justify-center">
-                    <svg viewBox="0 0 120 120" class="w-full h-full" role="img" aria-label="Logo Accademia Albertina di Belle Arti">
-                        <defs>
-                            <clipPath id="shield-clip">
-                                <circle cx="60" cy="60" r="42"/>
-                            </clipPath>
-                        </defs>
-                        <!-- Corona esterna dorata -->
-                        <circle cx="60" cy="60" r="57" fill="#b59753"/>
-                        <circle cx="60" cy="60" r="44" fill="#ffffff"/>
-                        <!-- Decorazioni bianche lungo il bordo dorato -->
-                        <g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round">
-                            <circle cx="60" cy="9.5" r="3.2" fill="#ffffff"/>
-                            <circle cx="60" cy="110.5" r="3.2" fill="#ffffff"/>
-                            <circle cx="9.5" cy="60" r="3.2" fill="#ffffff"/>
-                            <circle cx="110.5" cy="60" r="3.2" fill="#ffffff"/>
-                            <circle cx="24.3" cy="24.3" r="3" fill="#ffffff"/>
-                            <circle cx="95.7" cy="24.3" r="3" fill="#ffffff"/>
-                            <circle cx="24.3" cy="95.7" r="3" fill="#ffffff"/>
-                            <circle cx="95.7" cy="95.7" r="3" fill="#ffffff"/>
-                            <path d="M35 12 Q47 7 53 11 M67 11 Q73 7 85 12"/>
-                            <path d="M35 108 Q47 113 53 109 M67 109 Q73 113 85 108"/>
-                            <path d="M12 35 Q7 47 11 53 M11 67 Q7 73 12 85"/>
-                            <path d="M108 35 Q113 47 109 53 M109 67 Q113 73 108 85"/>
-                        </g>
-
-                        <!-- Quattro quarti interni dello stemma -->
-                        <g clip-path="url(#shield-clip)">
-                            <!-- Quarto 1 (alto sx): Croce rossa e 4 mori -->
-                            <rect x="18" y="18" width="42" height="42" fill="#ffffff"/>
-                            <rect x="34" y="18" width="7" height="42" fill="#c8232c"/>
-                            <rect x="18" y="34" width="42" height="7" fill="#c8232c"/>
-                            <circle cx="28" cy="27" r="3.3" fill="#1e293b"/>
-                            <path d="M25 25 L31 26" stroke="#ffffff" stroke-width="1.2"/>
-                            <circle cx="48" cy="27" r="3.3" fill="#1e293b"/>
-                            <path d="M45 25 L51 26" stroke="#ffffff" stroke-width="1.2"/>
-                            <circle cx="28" cy="48" r="3.3" fill="#1e293b"/>
-                            <path d="M25 46 L31 47" stroke="#ffffff" stroke-width="1.2"/>
-                            <circle cx="48" cy="48" r="3.3" fill="#1e293b"/>
-                            <path d="M45 46 L51 47" stroke="#ffffff" stroke-width="1.2"/>
-
-                            <!-- Quarto 2 (alto dx): Leone rampante rosso e croce di Gerusalemme -->
-                            <rect x="60" y="18" width="42" height="42" fill="#ffffff"/>
-                            <path d="M68 48 C68 40 65 34 67 28 C68 25 72 24 74 27 C75 29 73 32 76 35 C78 38 77 44 75 48 Z" fill="#c8232c"/>
-                            <path d="M66 31 L62 28 M75 38 C79 36 81 30 78 27" stroke="#c8232c" stroke-width="2" fill="none" stroke-linecap="round"/>
-                            <g stroke="#b59753" stroke-width="1.8">
-                                <line x1="89" y1="28" x2="89" y2="48"/>
-                                <line x1="81" y1="38" x2="97" y2="38"/>
-                                <line x1="86" y1="28" x2="92" y2="28"/>
-                                <line x1="86" y1="48" x2="92" y2="48"/>
-                            </g>
-
-                            <!-- Quarto 3 (basso sx): Croce rossa in campo bianco -->
-                            <rect x="18" y="60" width="42" height="42" fill="#ffffff"/>
-                            <rect x="34" y="60" width="7" height="42" fill="#c8232c"/>
-                            <rect x="18" y="76" width="42" height="7" fill="#c8232c"/>
-
-                            <!-- Quarto 4 (basso dx): Croce bianca su rosso e lambello -->
-                            <rect x="60" y="60" width="42" height="42" fill="#c8232c"/>
-                            <rect x="77" y="60" width="7" height="42" fill="#ffffff"/>
-                            <rect x="60" y="76" width="42" height="7" fill="#ffffff"/>
-                            <path d="M68 65 H92 M73 65 V70 M80 65 V70 M87 65 V70" stroke="#111827" stroke-width="2.4" stroke-linecap="square"/>
-                        </g>
-
-                        <!-- Assi divisori dorati -->
-                        <line x1="18" y1="60" x2="102" y2="60" stroke="#b59753" stroke-width="1.5"/>
-                        <line x1="60" y1="18" x2="60" y2="102" stroke="#b59753" stroke-width="1.5"/>
-                        <circle cx="60" cy="60" r="42" fill="none" stroke="#b59753" stroke-width="1.8"/>
-
-                        <!-- Medaglione centrale con Aquila Sabauda -->
-                        <circle cx="60" cy="60" r="18.5" fill="#ffffff" stroke="#b59753" stroke-width="2"/>
-                        <path d="M46 57 C45 50 51 47 56 50 L60 47 L64 50 C69 47 75 50 74 57 C74 63 70 67 66 68 L68 74 L62 72 L60 76 L58 72 L52 74 L54 68 C50 67 46 63 46 57 Z" fill="#1e293b"/>
-                        <path d="M56.5 46.5 L58 43.5 L60 45 L62 43.5 L63.5 46.5 Z" fill="#b59753"/>
-                        <path d="M56.5 55 H63.5 V61 C63.5 63.5 60 65.5 60 65.5 C60 65.5 56.5 63.5 56.5 61 Z" fill="#c8232c" stroke="#ffffff" stroke-width="0.9"/>
-                        <path d="M60 55.5 V64.5 M57 59.2 H63" stroke="#ffffff" stroke-width="1.3"/>
-                    </svg>
-                </div>
-
-                <div class="flex-1 min-w-0">
-                    <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                        Profondità di Campo (DoF)
-                    </h1>
-                    <p class="text-xs sm:text-sm text-amber-300/90 font-medium mt-0.5">
-                        Corso di Fotografia Accademia Albertina 2026 prof. F.Amerio
-                    </p>
-                </div>
-                <button id="pwa-install-btn" type="button" class="hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 transition cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    Installa App
-                </button>
-            </div>
-
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-5xl border-t border-slate-800/80 pt-2.5">
-                La profondità di campo (DoF) rappresenta l'intervallo di distanze, davanti e dietro al soggetto messo a fuoco, entro cui gli oggetti appaiono accettabilmente nitidi. Essa si riduce aprendo il diaframma (numero f più basso), avvicinandosi al soggetto oppure aumentando la lunghezza focale dell'obiettivo.
-            </p>
-        </div>
+    <!-- INTESTAZIONE CORSO E DESCRIZIONE -->
+    <header class="flex flex-col border-b border-black/25 pb-4">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-black mb-1">
+        Corso di Fotografia Accademia Albertina
+      </h1>
+      <div class="text-sm sm:text-base font-normal text-black leading-snug">
+        prof. F. Amerio
+      </div>
+      <p class="text-[13px] sm:text-[14px] leading-snug text-black font-normal m-0">
+        Per usare il calcolatore dell'esposizione, inserisci la sensibilità ISO e la misurazione della luce in lux, foot-candle o EV. In alternativa, imposta diaframma (f) e tempo (T) rilevati dalla fotocamera: lo strumento restituisce la coppia tempo-diaframma ottimale e converte le grandezze mancanti. Puoi poi modificare la coppia mantenendo costante l'esposizione.
+      </p>
     </header>
 
-    <!-- Contenuto principale -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-        <!-- Colonna Sinistra: Schema Ottico + Mirino Fotografico + Controlli (8 colonne su desktop) -->
-        <section class="lg:col-span-8 flex flex-col gap-4">
-
-            <!-- Card Canvas Schema Ottico & Zona di Nitidezza -->
-            <div class="relative rounded-2xl border border-slate-800 bg-[#0b1120] shadow-2xl overflow-hidden">
-                <!-- Barra superiore informativa -->
-                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-900/80 border-b border-slate-800/80 text-xs">
-                    <span class="text-slate-400 flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
-                        Trascina il soggetto lungo la scala metrica • <span class="text-emerald-300 font-semibold">Fascia verde = Zona nitida</span>
-                    </span>
-                    <div id="dof-badge" class="px-2.5 py-1 rounded-full font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        DoF limitata • Sfondo sfocato
-                    </div>
-                </div>
-
-                <!-- Canvas 1: Schema lineare dalla fotocamera al soggetto -->
-                <div class="relative w-full h-[270px] sm:h-[310px]">
-                    <canvas id="bench-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-                </div>
-
-                <!-- Barra separatrice e Canvas 2: Anteprima Mirino (Inquadratura & Bokeh) -->
-                <div class="border-t border-slate-800/80 bg-slate-950/60">
-                    <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-800/60">
-                        <span class="font-semibold text-slate-300 flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                            Simulazione Mirino (Prospettiva e Sfocato / Bokeh)
-                        </span>
-                        <span id="viewfinder-info" class="font-mono-math text-slate-400">
-                            50 mm • f/2.8 • 3.0 m
-                        </span>
-                    </div>
-                    <div class="relative w-full h-[185px] sm:h-[210px]">
-                        <canvas id="preview-canvas" class="w-full h-full block"></canvas>
-                    </div>
-                </div>
-
-                <!-- Legenda elementi grafici -->
-                <div class="px-4 py-2.5 bg-slate-900/70 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div class="flex flex-wrap items-center gap-4">
-                        <span class="flex items-center gap-1.5 text-slate-300">
-                            <span class="w-3 h-3 rounded-sm bg-emerald-500/35 border border-emerald-400 inline-block"></span>
-                            Zona di Nitidezza (Dₙ – Df)
-                        </span>
-                        <span class="flex items-center gap-1.5 text-slate-300">
-                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
-                            Piano di messa a fuoco (s)
-                        </span>
-                        <span class="flex items-center gap-1.5 text-slate-300">
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-                            Distanza Iperfocale (H)
-                        </span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-slate-400">Scala asse:</span>
-                        <select id="scale-select" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-sky-400">
-                            <option value="12">0 – 12 m</option>
-                            <option value="25" selected>0 – 25 m</option>
-                            <option value="50">0 – 50 m</option>
-                        </select>
-                    </div>
-                </div>
+    <!-- ===================================================================
+         PARTE 1: ESPOSIMETRO FOTOGRAFICO
+         =================================================================== -->
+    <div>
+      <!-- PRIMA RIGA: ISO, Lux, fc, [spazio ampio], EV -->
+      <section class="flex flex-col md:flex-row md:items-start md:justify-between gap-6 md:gap-0">
+        <!-- Gruppo sinistro: ISO, Lux, fc -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 md:flex md:items-start gap-6 md:gap-7">
+          <!-- ISO -->
+          <div class="flex flex-col items-center">
+            <div class="top-prompt" id="prompt-iso">inserire valore</div>
+            <div class="meter-box box-std" id="wrap-iso">
+              <button
+                type="button"
+                class="dropdown-trigger is-empty"
+                id="btn-iso"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="Sensibilità ISO"
+              >
+                <span class="flex-1 text-center" id="val-iso"></span>
+                <span class="dropdown-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div class="dropdown-menu hidden" id="menu-iso" role="listbox"></div>
             </div>
+            <div class="label-iso">ISO</div>
+          </div>
 
-            <!-- Pannello Controlli e Casi Notevoli -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 flex flex-col gap-5">
-                <!-- Slider principali -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                    <!-- Apertura Diaframma (Numero f) -->
-                    <div class="flex flex-col gap-2">
-                        <div class="flex justify-between items-center text-sm">
-                            <label for="slider-n" class="font-medium text-slate-300">Numero f (<span class="font-mono-math text-amber-400">N</span>)</label>
-                            <span id="val-n-label" class="font-mono-math font-semibold text-white bg-slate-800 px-2 py-0.5 rounded-md">f/2.8</span>
-                        </div>
-                        <input type="range" id="slider-n" min="0" max="8" step="1" value="2">
-                        <div class="relative h-4 text-[10px] font-mono-math text-slate-500 select-none">
-                            <span class="absolute top-0 left-0">f/1.4</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.375);">f/4</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.625);">f/8</span>
-                            <span class="absolute top-0 right-0">f/22</span>
-                        </div>
-                    </div>
-
-                    <!-- Lunghezza Focale (f) -->
-                    <div class="flex flex-col gap-2">
-                        <div class="flex justify-between items-center text-sm">
-                            <label for="slider-f" class="font-medium text-slate-300">Focale reale (<span class="font-mono-math text-emerald-400">f</span>)</label>
-                            <span id="val-f-label" class="font-mono-math font-semibold text-white bg-slate-800 px-2 py-0.5 rounded-md">50 mm</span>
-                        </div>
-                        <input type="range" id="slider-f" min="16" max="200" step="1" value="50">
-                        <div class="relative h-4 text-[10px] font-mono-math text-slate-500 select-none">
-                            <span class="absolute top-0 left-0">16mm</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.1848);">50mm</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.4837);">105mm</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.7283);">150mm</span>
-                            <span class="absolute top-0 right-0">200mm</span>
-                        </div>
-                    </div>
-
-                    <!-- Distanza Soggetto (s) -->
-                    <div class="flex flex-col gap-2">
-                        <div class="flex justify-between items-center text-sm">
-                            <label for="slider-s" class="font-medium text-slate-300">Distanza (<span class="font-mono-math text-sky-400">s</span>)</label>
-                            <span id="val-s-label" class="font-mono-math font-semibold text-white bg-slate-800 px-2 py-0.5 rounded-md">3.0 m</span>
-                        </div>
-                        <input type="range" id="slider-s" min="0.5" max="25" step="0.1" value="3.0">
-                        <div class="relative h-4 text-[10px] font-mono-math text-slate-500 select-none">
-                            <span class="absolute top-0 left-0">0.5m</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.2245);">6m</span>
-                            <span class="absolute top-0 -translate-x-1/2" style="left: calc(9px + (100% - 18px) * 0.5918);">15m</span>
-                            <span class="absolute top-0 right-0">25m</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Selettore Sensore & Preselezioni Fotografiche -->
-                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pt-2 border-t border-slate-800/80">
-                    <div class="flex flex-col gap-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Situazioni fotografiche tipiche</span>
-                        <div class="flex flex-wrap gap-2">
-                            <button data-preset="portrait" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Ritratto (85mm f/1.4 · 2m)</button>
-                            <button data-preset="street" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Street (35mm f/8 · 3m)</button>
-                            <button data-preset="landscape" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Paesaggio (24mm f/11 · 3m)</button>
-                            <button data-preset="tele" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Tele (200mm f/2.8 · 6m)</button>
-                            <button data-preset="hyperfocal" class="preset-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition">Imposta su Iperfocale (s = H)</button>
-                        </div>
-                    </div>
-
-                    <!-- Formato sensore + Focale equivalente Full Frame -->
-                    <div class="flex flex-col gap-2 shrink-0 sm:min-w-[245px]">
-                        <label for="sensor-select" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sensore (CdC)</label>
-                        <select id="sensor-select" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-sky-400">
-                            <option value="0.030" selected>Full Frame 35mm (c = 0.030 mm)</option>
-                            <option value="0.020">APS-C · Crop 1.5× (c = 0.020 mm)</option>
-                            <option value="0.015">Micro 4/3 · Crop 2.0× (c = 0.015 mm)</option>
-                        </select>
-                        <!-- Riquadro focale equivalente relativa al Full Frame -->
-                        <div id="equiv-focal-box" class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                            <span class="text-slate-400">Eq. Full Frame:</span>
-                            <span id="equiv-focal-value" class="font-mono-math font-semibold text-emerald-300">50 mm (1.0×)</span>
-                        </div>
-                    </div>
-                </div>
+          <!-- Lux -->
+          <div class="flex flex-col items-center">
+            <div class="top-prompt" id="prompt-lux">inserire valore</div>
+            <div class="meter-box box-std">
+              <input
+                type="text"
+                inputmode="decimal"
+                class="meter-input"
+                id="input-lux"
+                aria-label="Illuminamento in Lux"
+              />
             </div>
-        </section>
+            <div class="label-sans">Lux</div>
+          </div>
 
-        <!-- Colonna Destra: Pannello Matematico e Dati DoF (4 colonne su desktop) -->
-        <aside class="lg:col-span-4 flex flex-col gap-4">
-
-            <!-- Formula & Valori Live -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 flex flex-col gap-4">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Analisi Ottica della Profondità di Campo (DoF)</h2>
-
-                <!-- Formula dinamica -->
-                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-3.5 text-center flex flex-col gap-2">
-                    <div class="text-xs text-slate-400">Distanza Iperfocale (H)</div>
-                    <div id="formula-hyperfocal" class="font-mono-math text-xs sm:text-sm text-amber-300 font-semibold">
-                        H = 50² / (2.8 · 0.030) + 50 = 29.8 m
-                    </div>
-                    <div class="h-px bg-slate-800 my-0.5"></div>
-                    <div class="text-xs text-slate-400">Intervallo di nitidezza [Dₙ , Df]</div>
-                    <div id="formula-limits" class="font-mono-math text-xs sm:text-sm text-sky-300">
-                        [ 2.73 m  —  3.33 m ]
-                    </div>
-                </div>
-
-                <!-- Griglia Parametri -->
-                <div class="grid grid-cols-2 gap-2.5 text-sm">
-                    <div class="rounded-xl bg-slate-800/50 p-3 border border-slate-800">
-                        <div class="text-xs text-slate-400">Profondità di campo (DoF)</div>
-                        <div id="metric-dof" class="font-mono-math text-lg font-bold text-emerald-300 mt-0.5">0.60 m</div>
-                    </div>
-                    <div class="rounded-xl bg-slate-800/50 p-3 border border-slate-800">
-                        <div class="text-xs text-slate-400">Iperfocale (H)</div>
-                        <div id="metric-h" class="font-mono-math text-lg font-bold text-amber-300 mt-0.5">29.8 m</div>
-                    </div>
-                    <div class="rounded-xl bg-slate-800/50 p-3 border border-slate-800">
-                        <div class="text-xs text-slate-400">Limite vicino (Dₙ)</div>
-                        <div id="metric-dn" class="font-mono-math text-lg font-bold text-white mt-0.5">2.73 m</div>
-                    </div>
-                    <div class="rounded-xl bg-slate-800/50 p-3 border border-slate-800">
-                        <div class="text-xs text-slate-400">Limite lontano (Df)</div>
-                        <div id="metric-df" class="font-mono-math text-lg font-bold text-white mt-0.5">3.33 m</div>
-                    </div>
-                </div>
-
-                <!-- Distribuzione Davanti / Dietro al soggetto -->
-                <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3.5 flex flex-col gap-2">
-                    <div class="flex justify-between items-center text-xs">
-                        <span class="text-slate-400 font-medium">Distribuzione rispetto al soggetto</span>
-                        <span id="dist-label" class="font-mono-math text-slate-200 font-semibold">45% / 55%</span>
-                    </div>
-                    <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden flex">
-                        <div id="bar-front" class="h-full bg-sky-400 transition-all duration-150" style="width: 45%"></div>
-                        <div id="bar-back" class="h-full bg-emerald-400 transition-all duration-150" style="width: 55%"></div>
-                    </div>
-                    <div class="flex justify-between text-[11px] font-mono-math text-slate-400">
-                        <span id="dist-front-cm">Davanti: 0.27 m</span>
-                        <span id="dist-back-cm">Dietro: 0.33 m</span>
-                    </div>
-                </div>
-
-                <!-- Spiegazione contestuale -->
-                <div id="contextual-explanation" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-sky-950/30 border border-sky-800/40 rounded-xl p-3.5">
-                    Con 50 mm a f/2.8 e soggetto a 3.0 m la profondità di campo (DoF) è contenuta (0.60 m), staccando efficacemente il soggetto dallo sfondo.
-                </div>
+          <!-- fc -->
+          <div class="flex flex-col items-center">
+            <div class="top-prompt" id="prompt-fc">inserire valore</div>
+            <div class="meter-box box-std">
+              <input
+                type="text"
+                inputmode="decimal"
+                class="meter-input"
+                id="input-fc"
+                aria-label="Illuminamento in foot-candle"
+              />
             </div>
-
-        </aside>
-    </main>
-
-    <script>
-        (function () {
-            'use strict';
-
-            // =========================================================================
-            // STATO APPLICAZIONE E COSTANTI OTTICHE
-            // =========================================================================
-            const F_STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
-
-            const state = {
-                nIndex: 2,      // f/2.8
-                f: 50,          // Lunghezza focale reale (mm)
-                s: 3.0,         // Distanza soggetto (m)
-                coc: 0.030,     // Circolo di confusione Full Frame (mm)
-                maxAxisM: 25,   // Fondo scala asse metrico (m)
-                isDragging: false,
-                phase: 0
-            };
-
-            // Riferimenti DOM
-            const benchCanvas = document.getElementById('bench-canvas');
-            const benchCtx = benchCanvas.getContext('2d');
-            const previewCanvas = document.getElementById('preview-canvas');
-            const previewCtx = previewCanvas.getContext('2d');
-
-            const sliderN = document.getElementById('slider-n');
-            const sliderF = document.getElementById('slider-f');
-            const sliderS = document.getElementById('slider-s');
-            const scaleSelect = document.getElementById('scale-select');
-            const sensorSelect = document.getElementById('sensor-select');
-
-            const valNLabel = document.getElementById('val-n-label');
-            const valFLabel = document.getElementById('val-f-label');
-            const valSLabel = document.getElementById('val-s-label');
-            const equivFocalBox = document.getElementById('equiv-focal-box');
-            const equivFocalValue = document.getElementById('equiv-focal-value');
-            const viewfinderInfo = document.getElementById('viewfinder-info');
-            const dofBadge = document.getElementById('dof-badge');
-
-            const formulaHyperfocal = document.getElementById('formula-hyperfocal');
-            const formulaLimits = document.getElementById('formula-limits');
-            const metricDof = document.getElementById('metric-dof');
-            const metricH = document.getElementById('metric-h');
-            const metricDn = document.getElementById('metric-dn');
-            const metricDf = document.getElementById('metric-df');
-
-            const distLabel = document.getElementById('dist-label');
-            const barFront = document.getElementById('bar-front');
-            const barBack = document.getElementById('bar-back');
-            const distFrontCm = document.getElementById('dist-front-cm');
-            const distBackCm = document.getElementById('dist-back-cm');
-            const contextualExplanation = document.getElementById('contextual-explanation');
-
-            // =========================================================================
-            // CALCOLI OTTICI DELLA PROFONDITÀ DI CAMPO (DoF)
-            // =========================================================================
-            function computeDoF() {
-                const N = F_STOPS[state.nIndex];
-                const f = state.f;
-                const s = state.s;
-                const coc = state.coc;
-
-                const sMm = s * 1000;
-                const hMm = (f * f) / (N * coc) + f;
-                const H = hMm / 1000;
-
-                const dnMm = (sMm * (hMm - f)) / (hMm + sMm - 2 * f);
-                const Dn = dnMm / 1000;
-
-                const isInfiniteDf = sMm >= hMm;
-                let Df = Infinity;
-                let totalDoF = Infinity;
-                let backDist = Infinity;
-
-                if (!isInfiniteDf) {
-                    const dfMm = (sMm * (hMm - f)) / (hMm - sMm);
-                    Df = dfMm / 1000;
-                    totalDoF = Math.max(0, Df - Dn);
-                    backDist = Math.max(0, Df - s);
-                }
-
-                const frontDist = Math.max(0, s - Dn);
-
-                return {
-                    N,
-                    f,
-                    s,
-                    coc,
-                    H,
-                    Dn,
-                    Df,
-                    isInfiniteDf,
-                    totalDoF,
-                    frontDist,
-                    backDist
-                };
-            }
-
-            function formatDist(meters) {
-                if (!isFinite(meters)) return '∞';
-                if (meters < 1) return `${(meters * 100).toFixed(0)} cm`;
-                if (meters < 10) return `${meters.toFixed(2)} m`;
-                return `${meters.toFixed(1)} m`;
-            }
-
-            function getCropFactor() {
-                if (Math.abs(state.coc - 0.020) < 0.001) return 1.5;
-                if (Math.abs(state.coc - 0.015) < 0.001) return 2.0;
-                return 1.0;
-            }
-
-            // =========================================================================
-            // AGGIORNAMENTO INTERFACCIA TESTUALE E ANALITICA
-            // =========================================================================
-            function updateUI() {
-                const { N, f, s, coc, H, Dn, Df, isInfiniteDf, totalDoF, frontDist, backDist } = computeDoF();
-                const crop = getCropFactor();
-                const eqFocal = Math.round(f * crop);
-
-                sliderN.value = state.nIndex;
-                sliderF.value = f;
-                sliderS.value = s;
-
-                valNLabel.textContent = `f/${N}`;
-                valFLabel.textContent = `${f} mm`;
-                valSLabel.textContent = `${s.toFixed(1)} m`;
-
-                if (crop === 1.0) {
-                    equivFocalValue.textContent = `${f} mm (1.0×)`;
-                    equivFocalBox.classList.add('opacity-75');
-                    viewfinderInfo.textContent = `${f} mm • f/${N} • ${s.toFixed(1)} m`;
-                } else {
-                    equivFocalValue.textContent = `${eqFocal} mm (${crop.toFixed(1)}×)`;
-                    equivFocalBox.classList.remove('opacity-75');
-                    viewfinderInfo.textContent = `${f} mm (${eqFocal} mm eq.) • f/${N} • ${s.toFixed(1)} m`;
-                }
-
-                formulaHyperfocal.textContent = `H = ${f}² / (${N} · ${coc.toFixed(3)}) + ${f} = ${formatDist(H)}`;
-                formulaLimits.textContent = `[ ${formatDist(Dn)}  —  ${formatDist(Df)} ]`;
-
-                metricDof.textContent = formatDist(totalDoF);
-                metricH.textContent = formatDist(H);
-                metricDn.textContent = formatDist(Dn);
-                metricDf.textContent = formatDist(Df);
-
-                if (isInfiniteDf) {
-                    distLabel.textContent = 'Fino a ∞';
-                    barFront.style.width = '18%';
-                    barBack.style.width = '82%';
-                    distFrontCm.textContent = `Davanti: ${formatDist(frontDist)}`;
-                    distBackCm.textContent = 'Dietro: ∞';
-
-                    dofBadge.textContent = 'Tutto nitido fino all’infinito (s ≥ H)';
-                    dofBadge.className = 'px-2.5 py-1 rounded-full font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
-
-                    contextualExplanation.textContent =
-                        `Con ${f} mm a f/${N}, la distanza del soggetto (${s.toFixed(1)} m) raggiunge o supera l'iperfocale (${formatDist(H)}): la profondità di campo (DoF) si estende da ${formatDist(Dn)} fino all'infinito.`;
-                } else {
-                    const pctFront = totalDoF > 0 ? Math.round((frontDist / totalDoF) * 100) : 50;
-                    const pctBack = 100 - pctFront;
-
-                    distLabel.textContent = `${pctFront}% / ${pctBack}%`;
-                    barFront.style.width = `${pctFront}%`;
-                    barBack.style.width = `${pctBack}%`;
-                    distFrontCm.textContent = `Davanti: ${formatDist(frontDist)}`;
-                    distBackCm.textContent = `Dietro: ${formatDist(backDist)}`;
-
-                    if (totalDoF < 0.35) {
-                        dofBadge.textContent = 'DoF molto ridotta • Forte sfocato';
-                        dofBadge.className = 'px-2.5 py-1 rounded-full font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
-                    } else if (totalDoF < 2.5) {
-                        dofBadge.textContent = 'DoF limitata • Sfondo sfocato';
-                        dofBadge.className = 'px-2.5 py-1 rounded-full font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-                    } else {
-                        dofBadge.textContent = 'DoF estesa • Grande nitidezza';
-                        dofBadge.className = 'px-2.5 py-1 rounded-full font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30';
-                    }
-
-                    contextualExplanation.textContent =
-                        `Con ${f} mm a f/${N} e soggetto a ${s.toFixed(1)} m la profondità di campo (DoF) misura ${formatDist(totalDoF)} (${pctFront}% davanti al soggetto e ${pctBack}% dietro).`;
-                }
-
-                drawOpticalBench();
-                drawViewfinderPreview();
-            }
-
-            // =========================================================================
-            // GESTIONE DIMENSIONAMENTO CANVAS (HDPI / RETINA)
-            // =========================================================================
-            function resizeCanvas(canvas, ctx) {
-                const rect = canvas.getBoundingClientRect();
-                const dpr = window.devicePixelRatio || 1;
-                const targetW = Math.max(1, Math.floor(rect.width * dpr));
-                const targetH = Math.max(1, Math.floor(rect.height * dpr));
-                if (canvas.width !== targetW || canvas.height !== targetH) {
-                    canvas.width = targetW;
-                    canvas.height = targetH;
-                }
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                return { width: rect.width, height: rect.height };
-            }
-
-            function drawRoundedRect(ctx, x, y, w, h, r) {
-                const radius = Math.min(r, w / 2, h / 2);
-                ctx.beginPath();
-                ctx.moveTo(x + radius, y);
-                ctx.lineTo(x + w - radius, y);
-                ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-                ctx.lineTo(x + w, y + h - radius);
-                ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-                ctx.lineTo(x + radius, y + h);
-                ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-                ctx.lineTo(x, y + radius);
-                ctx.quadraticCurveTo(x, y, x + radius, y);
-                ctx.closePath();
-            }
-
-            // =========================================================================
-            // DISEGNO BANCO OTTICO E ZONA DI NITIDEZZA
-            // =========================================================================
-            function drawOpticalBench() {
-                const { width, height } = resizeCanvas(benchCanvas, benchCtx);
-                if (width <= 0 || height <= 0) return;
-
-                const ctx = benchCtx;
-                const { N, f, s, H, Dn, Df, isInfiniteDf } = computeDoF();
-
-                ctx.clearRect(0, 0, width, height);
-
-                const padLeft = 96;
-                const padRight = 22;
-                const maxM = state.maxAxisM;
-                const axisY = height * 0.58;
-                const usableW = Math.max(80, width - padLeft - padRight);
-                const mToX = (m) => padLeft + (m / maxM) * usableW;
-                const stepM = maxM <= 12 ? 1 : (maxM <= 25 ? 2 : 5);
-
-                // 1. Griglia di sfondo verticale
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
-                ctx.lineWidth = 1;
-                for (let m = 0; m <= maxM; m += stepM) {
-                    const gx = mToX(m);
-                    ctx.beginPath();
-                    ctx.moveTo(gx, 10);
-                    ctx.lineTo(gx, height - 10);
-                    ctx.stroke();
-                }
-
-                // 2. Fascia verde della Zona di Nitidezza (Dn - Df)
-                const dnClamped = Math.max(0, Math.min(maxM, Dn));
-                const dfClamped = isInfiniteDf ? maxM : Math.max(0, Math.min(maxM, Df));
-                const dnX = mToX(dnClamped);
-                const dfX = isInfiniteDf ? (width - 10) : mToX(dfClamped);
-
-                if (dfX > dnX) {
-                    ctx.save();
-                    const bandTop = 26;
-                    const bandBottom = height - 26;
-                    const zoneGrad = ctx.createLinearGradient(dnX, 0, dfX, 0);
-                    zoneGrad.addColorStop(0, 'rgba(16, 185, 129, 0.14)');
-                    zoneGrad.addColorStop(0.5, 'rgba(16, 185, 129, 0.24)');
-                    zoneGrad.addColorStop(1, isInfiniteDf ? 'rgba(16, 185, 129, 0.05)' : 'rgba(16, 185, 129, 0.14)');
-                    ctx.fillStyle = zoneGrad;
-                    ctx.fillRect(dnX, bandTop, dfX - dnX, bandBottom - bandTop);
-
-                    // Limite vicino Dn
-                    ctx.strokeStyle = '#34d399';
-                    ctx.lineWidth = 1.5;
-                    ctx.setLineDash([4, 4]);
-                    ctx.beginPath();
-                    ctx.moveTo(dnX, bandTop);
-                    ctx.lineTo(dnX, bandBottom);
-                    ctx.stroke();
-
-                    // Limite lontano Df (se entro la scala)
-                    if (!isInfiniteDf && Df <= maxM) {
-                        ctx.beginPath();
-                        ctx.moveTo(dfX, bandTop);
-                        ctx.lineTo(dfX, bandBottom);
-                        ctx.stroke();
-                    }
-
-                    // Etichette Dn / Df
-                    ctx.setLineDash([]);
-                    ctx.font = '600 10px JetBrains Mono, monospace';
-                    ctx.fillStyle = '#6ee7b7';
-                    ctx.textAlign = 'center';
-                    if (dnX > padLeft + 18) {
-                        ctx.fillText(`Dₙ`, dnX, bandBottom + 13);
-                    }
-                    if (!isInfiniteDf && Df <= maxM && dfX - dnX > 24) {
-                        ctx.fillText(`Df`, dfX, bandBottom + 13);
-                    } else if (isInfiniteDf || Df > maxM) {
-                        ctx.textAlign = 'right';
-                        ctx.fillText(isInfiniteDf ? `Df = ∞ →` : `Df (${formatDist(Df)}) →`, width - 14, bandTop - 7);
-                    }
-                    ctx.restore();
-                }
-
-                // 3. Cono di luce dall'obiettivo al piano di messa a fuoco
-                const subjX = mToX(Math.min(maxM, s));
-                const barrelHalfH = 22;
-                const maxLensHalf = barrelHalfH - 2;
-                const apertureOpenRatio = Math.max(0.14, 1 - (state.nIndex / (F_STOPS.length - 1)) * 0.82);
-                const halfAp = maxLensHalf * apertureOpenRatio;
-
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(padLeft, axisY - halfAp);
-                ctx.lineTo(subjX, axisY);
-                ctx.lineTo(padLeft, axisY + halfAp);
-                ctx.closePath();
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
-                ctx.fill();
-                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-                ctx.lineWidth = 1.2;
-                ctx.setLineDash([4, 3]);
-                ctx.stroke();
-                ctx.restore();
-
-                // 4. Asse ottico graduato in metri
-                ctx.strokeStyle = '#475569';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(padLeft, axisY);
-                ctx.lineTo(width - 14, axisY);
-                ctx.stroke();
-
-                ctx.font = '10px JetBrains Mono, monospace';
-                ctx.fillStyle = '#94a3b8';
-                ctx.textAlign = 'center';
-                for (let m = 0; m <= maxM; m += stepM) {
-                    const x = mToX(m);
-                    ctx.beginPath();
-                    ctx.moveTo(x, axisY - 4);
-                    ctx.lineTo(x, axisY + 4);
-                    ctx.strokeStyle = '#64748b';
-                    ctx.stroke();
-                    if (m % (stepM * 2) === 0 || maxM <= 12) {
-                        ctx.fillText(`${m}m`, x, axisY + 18);
-                    }
-                }
-
-                // 5. Corpo fotocamera + obiettivo + diaframma dinamico (sempre ancorato dentro l'ottica)
-                ctx.save();
-                const barrelLen = 20 + ((f - 16) / (200 - 16)) * 24;
-                const barrelX = padLeft - barrelLen;
-                const bodyW = 34;
-                const bodyX = barrelX - bodyW;
-
-                // Corpo macchina solidale dietro al barilotto
-                drawRoundedRect(ctx, bodyX, axisY - 26, bodyW, 52, 6);
-                ctx.fillStyle = '#1e293b';
-                ctx.fill();
-                ctx.strokeStyle = '#64748b';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                // Barilotto obiettivo (la lente frontale termina sempre esattamente a padLeft = 0 m)
-                drawRoundedRect(ctx, barrelX, axisY - barrelHalfH, barrelLen, barrelHalfH * 2, 4);
-                ctx.fillStyle = '#334155';
-                ctx.fill();
-
-                // Lamelle diaframma contenute rigorosamente all'interno del barilotto
-                const diaphragmX = padLeft - 10;
-                const innerMargin = 1.5;
-                const bladeTopY = axisY - barrelHalfH + innerMargin;
-                const bladeHeight = Math.max(0, (axisY - halfAp) - bladeTopY);
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(diaphragmX, bladeTopY, 5, bladeHeight);
-                ctx.fillRect(diaphragmX, axisY + halfAp, 5, bladeHeight);
-
-                // Elemento ottico frontale azzurro all'estremità del barilotto
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
-                ctx.fillRect(padLeft - 4, axisY - halfAp, 3.5, halfAp * 2);
-
-                // Contorno barilotto disegnato sopra gli elementi interni per una finitura pulita
-                drawRoundedRect(ctx, barrelX, axisY - barrelHalfH, barrelLen, barrelHalfH * 2, 4);
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                ctx.font = 'bold 10px JetBrains Mono, monospace';
-                ctx.fillStyle = '#fbbf24';
-                ctx.textAlign = 'center';
-                ctx.fillText(`f/${N}`, bodyX + bodyW / 2, axisY + 40);
-                ctx.restore();
-
-                // 6. Marcatore Iperfocale (H)
-                if (H <= maxM) {
-                    const hX = mToX(H);
-                    ctx.save();
-                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-                    ctx.lineWidth = 1.2;
-                    ctx.setLineDash([3, 3]);
-                    ctx.beginPath();
-                    ctx.moveTo(hX, 24);
-                    ctx.lineTo(hX, axisY + 32);
-                    ctx.stroke();
-
-                    ctx.setLineDash([]);
-                    ctx.beginPath();
-                    ctx.arc(hX, axisY, 4.5, 0, Math.PI * 2);
-                    ctx.fillStyle = '#fbbf24';
-                    ctx.fill();
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeStyle = '#0b1120';
-                    ctx.stroke();
-
-                    ctx.font = 'bold 10px JetBrains Mono, monospace';
-                    ctx.fillStyle = '#fbbf24';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`H (${formatDist(H)})`, hX, axisY + 34);
-                    ctx.restore();
-                } else {
-                    ctx.save();
-                    ctx.font = '600 10px JetBrains Mono, monospace';
-                    ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
-                    ctx.textAlign = 'right';
-                    ctx.fillText(`H = ${formatDist(H)} →`, width - 14, height - 10);
-                    ctx.restore();
-                }
-
-                // 7. Soggetto interattivo sul piano di messa a fuoco
-                ctx.save();
-                // Sagoma stilizzata del soggetto
-                ctx.fillStyle = '#38bdf8';
-                ctx.strokeStyle = '#0b1120';
-                ctx.lineWidth = 1.5;
-
-                // Testa
-                ctx.beginPath();
-                ctx.arc(subjX, axisY - 56, 8.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                // Busto
-                drawRoundedRect(ctx, subjX - 9, axisY - 45, 18, 27, 6);
-                ctx.fill();
-                ctx.stroke();
-
-                // Gambe / appoggio verso l'asse
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.moveTo(subjX, axisY - 18);
-                ctx.lineTo(subjX, axisY);
-                ctx.stroke();
-
-                // Maniglia circolare trascinabile sull'asse
-                ctx.beginPath();
-                ctx.arc(subjX, axisY, 7, 0, Math.PI * 2);
-                ctx.fillStyle = '#f8fafc';
-                ctx.fill();
-                ctx.lineWidth = 2.5;
-                ctx.strokeStyle = '#0ea5e9';
-                ctx.stroke();
-
-                // Etichetta soggetto ad alto contrasto
-                ctx.font = 'bold 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.lineWidth = 3.5;
-                ctx.strokeStyle = '#0b1120';
-                const subjLabel = `Soggetto (${s.toFixed(1)} m)`;
-                ctx.strokeText(subjLabel, subjX, axisY - 72);
-                ctx.fillStyle = '#f8fafc';
-                ctx.fillText(subjLabel, subjX, axisY - 72);
-                ctx.restore();
-            }
-
-            // =========================================================================
-            // SIMULAZIONE DEL MIRINO (PROSPETTIVA, INGRANDIMENTO E BOKEH)
-            // =========================================================================
-            function drawViewfinderPreview() {
-                const { width, height } = resizeCanvas(previewCanvas, previewCtx);
-                if (width <= 0 || height <= 0) return;
-
-                const ctx = previewCtx;
-                const { N, f, s, coc, Dn, Df, isInfiniteDf } = computeDoF();
-                const crop = getCropFactor();
-                const eqF = f * crop;
-
-                ctx.clearRect(0, 0, width, height);
-
-                // Calcolo del raggio di sfocatura (proporzionale al circolo di confusione relativo)
-                // Sfondo stimato a 25 m (o oltre il soggetto)
-                const bgDist = Math.max(s + 8, 25);
-                const fgDist = Math.max(0.35, s * 0.45);
-
-                const calcBlurPx = (objDistM) => {
-                    if (objDistM >= Dn && (isInfiniteDf || objDistM <= Df)) return 0;
-                    const sMm = s * 1000;
-                    const dMm = objDistM * 1000;
-                    const cocMm = (f * f / (N * (sMm - f))) * Math.abs(dMm - sMm) / dMm;
-                    // Normalizzazione rispetto al circolo di confusione del sensore per effetto visivo chiaro
-                    const blurRatio = cocMm / coc;
-                    return Math.min(16, Math.max(0, (blurRatio - 1) * 1.15));
-                };
-
-                const bgBlur = calcBlurPx(bgDist);
-                const fgBlur = calcBlurPx(fgDist);
-
-                // Fattore di campo visivo (campo più stretto = sfondo e soggetto più ingranditi)
-                const fovZoom = Math.min(2.6, Math.max(0.65, eqF / 50));
-
-                // 1. Sfondo sfocato (cielo, colline, luci bokeh cittadine)
-                ctx.save();
-                if (bgBlur > 0.3) {
-                    ctx.filter = `blur(${bgBlur.toFixed(1)}px)`;
-                }
-
-                const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-                skyGrad.addColorStop(0, '#0f172a');
-                skyGrad.addColorStop(0.62, '#1e293b');
-                skyGrad.addColorStop(1, '#0f292e');
-                ctx.fillStyle = skyGrad;
-                ctx.fillRect(-20, -20, width + 40, height + 40);
-
-                // Profilo colline/edifici scalato dalla focale
-                ctx.fillStyle = '#1e293b';
-                ctx.beginPath();
-                ctx.moveTo(0, height);
-                const hillBase = height * 0.66;
-                for (let x = 0; x <= width; x += 24) {
-                    const wave = Math.sin((x / width) * 5 * fovZoom) * 16 + Math.cos((x / width) * 11 * fovZoom) * 7;
-                    ctx.lineTo(x, hillBase - wave);
-                }
-                ctx.lineTo(width, height);
-                ctx.closePath();
-                ctx.fill();
-
-                // Luci puntiformi sullo sfondo (diventano dischi bokeh all'aumentare di bgBlur)
-                const lightPositions = [0.12, 0.24, 0.36, 0.44, 0.62, 0.74, 0.85, 0.92];
-                const bokehRadius = 2.2 + bgBlur * 1.45 * (0.75 + fovZoom * 0.25);
-                lightPositions.forEach((lx, idx) => {
-                    const px = width * 0.5 + (lx - 0.5) * width * (1.05 / Math.sqrt(fovZoom));
-                    const py = height * (0.38 + (idx % 3) * 0.09);
-                    if (px > -30 && px < width + 30) {
-                        ctx.beginPath();
-                        ctx.arc(px, py, bokehRadius, 0, Math.PI * 2);
-                        ctx.fillStyle = idx % 2 === 0 ? 'rgba(251, 191, 36, 0.35)' : 'rgba(56, 189, 248, 0.32)';
-                        ctx.fill();
-                        ctx.strokeStyle = idx % 2 === 0 ? 'rgba(253, 224, 71, 0.45)' : 'rgba(125, 211, 252, 0.42)';
-                        ctx.lineWidth = 1;
-                        ctx.stroke();
-                    }
-                });
-                ctx.restore();
-
-                // 2. Pavimento / piano prospettico
-                ctx.save();
-                const floorY = height * 0.72;
-                const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
-                floorGrad.addColorStop(0, '#0f172a');
-                floorGrad.addColorStop(1, '#1e293b');
-                ctx.fillStyle = floorGrad;
-                ctx.fillRect(0, floorY, width, height - floorY);
-
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
-                ctx.lineWidth = 1;
-                for (let i = -4; i <= 4; i++) {
-                    ctx.beginPath();
-                    ctx.moveTo(width * 0.5 + i * 18 * fovZoom, floorY);
-                    ctx.lineTo(width * 0.5 + i * 95 * fovZoom, height);
-                    ctx.stroke();
-                }
-                ctx.restore();
-
-                // 3. Soggetto messo a fuoco (sempre perfettamente nitido)
-                ctx.save();
-                const subjScale = Math.min(1.55, Math.max(0.32, (eqF / 50) * (3.0 / s) * 0.95));
-                const cx = width * 0.5;
-                const feetY = height * 0.83;
-                const figH = 92 * subjScale;
-                const headR = 13 * subjScale;
-                const bodyW = 28 * subjScale;
-                const bodyH = 44 * subjScale;
-
-                // Ombra sotto al soggetto
-                ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-                ctx.beginPath();
-                ctx.ellipse(cx, feetY, 22 * subjScale, 5 * subjScale, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Figura nitida
-                ctx.fillStyle = '#38bdf8';
-                ctx.strokeStyle = '#e0f2fe';
-                ctx.lineWidth = 1.5;
-
-                // Testa
-                ctx.beginPath();
-                ctx.arc(cx, feetY - figH + headR, headR, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                // Busto
-                drawRoundedRect(ctx, cx - bodyW / 2, feetY - figH + headR * 2 + 4 * subjScale, bodyW, bodyH, 7 * subjScale);
-                ctx.fill();
-                ctx.stroke();
-
-                // Gambe
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = Math.max(2, 6 * subjScale);
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.moveTo(cx - 6 * subjScale, feetY - 22 * subjScale);
-                ctx.lineTo(cx - 7 * subjScale, feetY);
-                ctx.moveTo(cx + 6 * subjScale, feetY - 22 * subjScale);
-                ctx.lineTo(cx + 7 * subjScale, feetY);
-                ctx.stroke();
-                ctx.restore();
-
-                // 4. Elementi in primo piano (ai bordi, eventualmente sfocati davanti a Dn)
-                ctx.save();
-                if (fgBlur > 0.3) {
-                    ctx.filter = `blur(${fgBlur.toFixed(1)}px)`;
-                }
-                ctx.fillStyle = '#065f46';
-                ctx.beginPath();
-                ctx.ellipse(width * 0.08, height * 0.92, 34, 46, 0.25, 0, Math.PI * 2);
-                ctx.ellipse(width * 0.92, height * 0.94, 38, 48, -0.3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-
-                // 5. Sovrapposizione mirino autofocus (rettangolo AF + angoli)
-                ctx.save();
-                const afSize = 18;
-                const afY = feetY - figH + headR;
-                ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-                ctx.lineWidth = 1.4;
-                ctx.strokeRect(cx - afSize, afY - afSize, afSize * 2, afSize * 2);
-
-                ctx.font = '600 10px JetBrains Mono, monospace';
-                ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
-                ctx.textAlign = 'left';
-                ctx.fillText(`AF-S • NITIDO`, 12, 18);
-                ctx.textAlign = 'right';
-                ctx.fillText(`Sfocato sfondo: ${bgBlur < 0.5 ? 'Assente' : bgBlur < 4 ? 'Leggero' : bgBlur < 9 ? 'Medio' : 'Forte'}`, width - 12, 18);
-                ctx.restore();
-            }
-
-            // =========================================================================
-            // INTERAZIONI UTENTE (MOUSE, TOUCH, SLIDER, PRESET)
-            // =========================================================================
-            function getCanvasX(e) {
-                const rect = benchCanvas.getBoundingClientRect();
-                const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
-                return { x: clientX - rect.left, width: rect.width };
-            }
-
-            function handleBenchDrag(e) {
-                const { x, width } = getCanvasX(e);
-                const padLeft = 96;
-                const padRight = 22;
-                const usableW = Math.max(80, width - padLeft - padRight);
-                const rawM = ((x - padLeft) / usableW) * state.maxAxisM;
-                const clampedM = Math.max(0.5, Math.min(25, rawM));
-                state.s = Math.round(clampedM * 10) / 10;
-                updateUI();
-            }
-
-            benchCanvas.addEventListener('mousedown', (e) => {
-                state.isDragging = true;
-                handleBenchDrag(e);
-            });
-
-            window.addEventListener('mousemove', (e) => {
-                if (!state.isDragging) return;
-                handleBenchDrag(e);
-            });
-
-            window.addEventListener('mouseup', () => {
-                state.isDragging = false;
-            });
-
-            benchCanvas.addEventListener('touchstart', (e) => {
-                state.isDragging = true;
-                handleBenchDrag(e);
-            }, { passive: true });
-
-            benchCanvas.addEventListener('touchmove', (e) => {
-                if (!state.isDragging) return;
-                handleBenchDrag(e);
-            }, { passive: true });
-
-            window.addEventListener('touchend', () => {
-                state.isDragging = false;
-            });
-
-            // Listener slider e selettori
-            sliderN.addEventListener('input', (e) => {
-                state.nIndex = parseInt(e.target.value, 10);
-                updateUI();
-            });
-
-            sliderF.addEventListener('input', (e) => {
-                state.f = parseInt(e.target.value, 10);
-                updateUI();
-            });
-
-            sliderS.addEventListener('input', (e) => {
-                state.s = parseFloat(e.target.value);
-                updateUI();
-            });
-
-            scaleSelect.addEventListener('change', (e) => {
-                state.maxAxisM = parseInt(e.target.value, 10);
-                updateUI();
-            });
-
-            sensorSelect.addEventListener('change', (e) => {
-                state.coc = parseFloat(e.target.value);
-                updateUI();
-            });
-
-            // Preselezioni fotografiche
-            document.querySelectorAll('.preset-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const preset = btn.dataset.preset;
-                    if (preset === 'portrait') {
-                        state.f = 85;
-                        state.nIndex = 0; // f/1.4
-                        state.s = 2.0;
-                    } else if (preset === 'street') {
-                        state.f = 35;
-                        state.nIndex = 5; // f/8
-                        state.s = 3.0;
-                    } else if (preset === 'landscape') {
-                        state.f = 24;
-                        state.nIndex = 6; // f/11
-                        state.s = 3.0;
-                    } else if (preset === 'tele') {
-                        state.f = 200;
-                        state.nIndex = 2; // f/2.8
-                        state.s = 6.0;
-                    } else if (preset === 'hyperfocal') {
-                        const { H } = computeDoF();
-                        if (H > 25) {
-                            state.maxAxisM = 50;
-                            scaleSelect.value = '50';
-                            state.s = 25.0;
-                        } else {
-                            state.s = Math.max(0.5, Math.round(H * 10) / 10);
-                            if (state.s > state.maxAxisM) {
-                                state.maxAxisM = state.s <= 25 ? 25 : 50;
-                                scaleSelect.value = String(state.maxAxisM);
-                            }
-                        }
-                    }
-                    updateUI();
-                });
-            });
-
-            // Ridimensionamento finestra
-            window.addEventListener('resize', () => {
-                drawOpticalBench();
-                drawViewfinderPreview();
-            });
-
-            window.onload = function () {
-                updateUI();
-            };
-        })();
-    </script>
-
-    <script>
-        // Registrazione Service Worker per funzionamento offline e installabilità PWA
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.warn('Registrazione Service Worker non riuscita:', err);
-                });
-            });
+            <div class="label-sans">fc</div>
+          </div>
+        </div>
+
+        <!-- Gruppo destro: EV -->
+        <div class="flex flex-col items-center md:items-center">
+          <div class="top-prompt" aria-hidden="true">&nbsp;</div>
+          <div class="meter-box box-ev">
+            <input
+              type="text"
+              inputmode="decimal"
+              class="meter-input"
+              id="input-ev"
+              aria-label="Valore di esposizione EV effettivo"
+            />
+          </div>
+          <div class="label-sans">EV</div>
+        </div>
+      </section>
+
+      <!-- SECONDA RIGA: f e T allineati sotto ISO e Lux -->
+      <section class="mt-8 md:mt-10 grid grid-cols-1 sm:grid-cols-2 md:flex md:items-start gap-6 md:gap-7">
+        <!-- f (Diaframma) -->
+        <div class="flex flex-col items-center">
+          <div class="top-prompt" id="prompt-f">oppure inserire valore</div>
+          <div class="meter-box box-std" id="wrap-f">
+            <button
+              type="button"
+              class="dropdown-trigger is-empty"
+              id="btn-f"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-label="Diaframma f"
+            >
+              <span class="flex-1 text-center" id="val-f"></span>
+              <span class="dropdown-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="dropdown-menu hidden" id="menu-f" role="listbox"></div>
+          </div>
+          <div class="label-f">f</div>
+        </div>
+
+        <!-- T (Tempo) -->
+        <div class="flex flex-col items-center">
+          <div class="top-prompt" id="prompt-t">oppure inserire valore</div>
+          <div class="meter-box box-std" id="wrap-t">
+            <button
+              type="button"
+              class="dropdown-trigger is-empty"
+              id="btn-t"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-label="Tempo di otturazione T"
+            >
+              <span class="flex-1 text-center" id="val-t"></span>
+              <span class="dropdown-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="dropdown-menu hidden" id="menu-t" role="listbox"></div>
+          </div>
+          <div class="label-t">T</div>
+        </div>
+      </section>
+
+      <!-- Controlli stato, Program Shift, Formula diffusore e Azzeramento -->
+      <footer class="mt-7 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              id="btn-const-exp"
+              class="const-exp-toggle shrink-0"
+              aria-pressed="false"
+              title="Quando attivo, modificando f o T l'altro parametro compensa automaticamente"
+            >
+              <span class="const-exp-dot" aria-hidden="true"></span>
+              <span>Mantieni esposizione costante</span>
+            </button>
+
+            <!-- Selettore formula di calibrazione (Sensore piano vs Cupola emisferica) a fianco -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold tracking-tight text-black">Formula diffusore:</span>
+              <div class="cal-switch-group" role="group" aria-label="Seleziona formula di calibrazione">
+                <button
+                  type="button"
+                  id="btn-cal-250"
+                  class="cal-switch-btn is-active"
+                  data-cal="250"
+                  aria-pressed="true"
+                >
+                  Sensore piano (C = 250)
+                </button>
+                <button
+                  type="button"
+                  id="btn-cal-340"
+                  class="cal-switch-btn"
+                  data-cal="340"
+                  aria-pressed="false"
+                >
+                  Cupola emisferica (C = 340)
+                </button>
+              </div>
+              <span id="cal-formula-hint" class="text-[11px] text-black/85 font-normal whitespace-nowrap">
+                EV₁₀₀ = log₂(Lux / 2,5)
+              </span>
+            </div>
+          </div>
+
+          <button type="button" id="btn-clear-all" class="reset-link hidden ml-auto shrink-0">
+            Azzera
+          </button>
+        </div>
+
+        <div
+          id="status-banner"
+          class="hidden self-start flex flex-wrap items-center gap-3 text-xs sm:text-sm text-black bg-white/30 border border-black/40 px-3 py-1"
+        >
+          <span id="status-text" class="font-normal"></span>
+          <button type="button" id="btn-reset-p" class="reset-link hidden">
+            Ripristina curva P
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================
+         PARTE 2: TRIANGOLO DELL'ESPOSIZIONE INTERATTIVO
+         =================================================================== -->
+    <section class="triangle-card p-4 sm:p-6" aria-label="Triangolo dell'Esposizione interattivo">
+      <!-- Intestazione scheda -->
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-4 border-b border-black/15">
+        <!-- Sinistra: Esposizioni equivalenti + riquadro rosso -->
+        <div class="flex flex-col items-start gap-2">
+          <div class="text-sm font-bold tracking-tight text-black">esposizioni equivalenti</div>
+          <div class="equiv-box">
+            <span class="text-lg leading-tight font-bold text-black" id="equiv-f">--</span>
+            <span class="text-lg leading-tight font-bold text-black" id="equiv-t">--</span>
+            <span class="text-lg leading-tight font-bold text-black" id="equiv-iso">--</span>
+            <span class="text-base leading-tight font-bold text-[#0f3d91] hidden" id="equiv-delta"></span>
+          </div>
+        </div>
+
+        <!-- Destra: Titolo + selettore parametro bloccato -->
+        <div class="flex flex-col md:items-end gap-2">
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-black text-left md:text-right">
+            TRIANGOLO DELL'ESPOSIZIONE
+          </h2>
+          <div class="text-xs text-neutral-700 font-normal">
+            Parametro bloccato (fisso):
+          </div>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Seleziona parametro bloccato">
+            <button type="button" class="lock-btn" id="lock-btn-f" data-lock="f">🔒 Diaframma (f)</button>
+            <button type="button" class="lock-btn" id="lock-btn-t" data-lock="t">🔒 Tempo (T)</button>
+            <button type="button" class="lock-btn is-locked" id="lock-btn-iso" data-lock="iso">🔒 Sensibilità (ISO)</button>
+          </div>
+          <p class="text-xs text-neutral-600 max-w-md md:text-right">
+            Trascina uno dei due vertici liberi lungo il proprio asse: il terzo parametro compenserà automaticamente per mantenere l'esposizione costante.
+          </p>
+          <p class="text-xs text-neutral-600 max-w-md md:text-right">
+            Corso di Fotografia Accademia Albertina di Belle Arti di Torino - prof.F. Amerio
+          </p>
+        </div>
+      </div>
+
+      <!-- Area SVG Triangolo -->
+      <div class="mt-4 w-full flex flex-col items-center">
+        <div class="w-full max-w-[760px]">
+          <svg
+            id="exposure-triangle-svg"
+            viewBox="0 0 820 610"
+            class="w-full h-auto select-none"
+            role="img"
+            aria-label="Diagramma interattivo del Triangolo dell'Esposizione"
+          >
+            <!-- Settori colorati di sfondo -->
+            <g id="tri-sectors"></g>
+            <!-- Assi, tacche e etichette -->
+            <g id="tri-axes"></g>
+            <!-- Triangolo blu attivo -->
+            <polygon
+              id="tri-active-poly"
+              points=""
+              fill="rgba(25, 105, 215, 0.30)"
+              stroke="#0f3d91"
+              stroke-width="2.8"
+              stroke-linejoin="round"
+              class="hidden"
+            />
+            <!-- Maniglie interattive -->
+            <g id="tri-handles"></g>
+          </svg>
+        </div>
+        <div id="tri-notice" class="text-xs text-[#b71c1c] font-bold min-h-[18px] mt-1"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       COSTANTI E SCALE A 1/3 DI STOP
+       ========================================================================= */
+    const LUX_PER_FC = 10.7639104;
+
+    // Scala ISO 10 – 25600 a 1/3 di stop (stop interi in grassetto)
+    const ISO_SCALE = [
+      { label: '10', value: 10, full: false },
+      { label: '12', value: 12.5, full: true },
+      { label: '16', value: 16, full: false },
+      { label: '20', value: 20, full: false },
+      { label: '25', value: 25, full: true },
+      { label: '32', value: 32, full: false },
+      { label: '40', value: 40, full: false },
+      { label: '50', value: 50, full: true },
+      { label: '64', value: 64, full: false },
+      { label: '80', value: 80, full: false },
+      { label: '100', value: 100, full: true },
+      { label: '125', value: 125, full: false },
+      { label: '160', value: 160, full: false },
+      { label: '200', value: 200, full: true },
+      { label: '250', value: 250, full: false },
+      { label: '320', value: 320, full: false },
+      { label: '400', value: 400, full: true },
+      { label: '500', value: 500, full: false },
+      { label: '640', value: 640, full: false },
+      { label: '800', value: 800, full: true },
+      { label: '1000', value: 1000, full: false },
+      { label: '1250', value: 1250, full: false },
+      { label: '1600', value: 1600, full: true },
+      { label: '2000', value: 2000, full: false },
+      { label: '2500', value: 2500, full: false },
+      { label: '3200', value: 3200, full: true },
+      { label: '4000', value: 4000, full: false },
+      { label: '5000', value: 5000, full: false },
+      { label: '6400', value: 6400, full: true },
+      { label: '8000', value: 8000, full: false },
+      { label: '10000', value: 10000, full: false },
+      { label: '12800', value: 12800, full: true },
+      { label: '16000', value: 16000, full: false },
+      { label: '20000', value: 20000, full: false },
+      { label: '25600', value: 25600, full: true }
+    ];
+
+    // Scala Diaframmi f/1.4 – f/22 a 1/3 di stop (thirds = 0 .. 24)
+    const F_SCALE = [
+      { label: '1,4', thirds: 0, full: true },
+      { label: '1,6', thirds: 1, full: false },
+      { label: '1,8', thirds: 2, full: false },
+      { label: '2', thirds: 3, full: true },
+      { label: '2,2', thirds: 4, full: false },
+      { label: '2,5', thirds: 5, full: false },
+      { label: '2,8', thirds: 6, full: true },
+      { label: '3,2', thirds: 7, full: false },
+      { label: '3,5', thirds: 8, full: false },
+      { label: '4', thirds: 9, full: true },
+      { label: '4,5', thirds: 10, full: false },
+      { label: '5', thirds: 11, full: false },
+      { label: '5,6', thirds: 12, full: true },
+      { label: '6,3', thirds: 13, full: false },
+      { label: '7,1', thirds: 14, full: false },
+      { label: '8', thirds: 15, full: true },
+      { label: '9', thirds: 16, full: false },
+      { label: '10', thirds: 17, full: false },
+      { label: '11', thirds: 18, full: true },
+      { label: '13', thirds: 19, full: false },
+      { label: '14', thirds: 20, full: false },
+      { label: '16', thirds: 21, full: true },
+      { label: '18', thirds: 22, full: false },
+      { label: '20', thirds: 23, full: false },
+      { label: '22', thirds: 24, full: true }
+    ];
+
+    // Scala Tempi 30" – 1/8000 a 1/3 di stop (thirds = -15 .. +39 rispetto a 1")
+    const T_SCALE = [
+      { label: '30"', thirds: -15, full: true },
+      { label: '25"', thirds: -14, full: false },
+      { label: '20"', thirds: -13, full: false },
+      { label: '15"', thirds: -12, full: true },
+      { label: '13"', thirds: -11, full: false },
+      { label: '10"', thirds: -10, full: false },
+      { label: '8"', thirds: -9, full: true },
+      { label: '6"', thirds: -8, full: false },
+      { label: '5"', thirds: -7, full: false },
+      { label: '4"', thirds: -6, full: true },
+      { label: '3"', thirds: -5, full: false },
+      { label: '2,5"', thirds: -4, full: false },
+      { label: '2"', thirds: -3, full: true },
+      { label: '1,6"', thirds: -2, full: false },
+      { label: '1,3"', thirds: -1, full: false },
+      { label: '1"', thirds: 0, full: true },
+      { label: '0,8"', thirds: 1, full: false },
+      { label: '0,6"', thirds: 2, full: false },
+      { label: '1/2', thirds: 3, full: true },
+      { label: '1/2,5', thirds: 4, full: false },
+      { label: '1/3', thirds: 5, full: false },
+      { label: '1/4', thirds: 6, full: true },
+      { label: '1/5', thirds: 7, full: false },
+      { label: '1/6', thirds: 8, full: false },
+      { label: '1/8', thirds: 9, full: true },
+      { label: '1/10', thirds: 10, full: false },
+      { label: '1/13', thirds: 11, full: false },
+      { label: '1/15', thirds: 12, full: true },
+      { label: '1/20', thirds: 13, full: false },
+      { label: '1/25', thirds: 14, full: false },
+      { label: '1/30', thirds: 15, full: true },
+      { label: '1/40', thirds: 16, full: false },
+      { label: '1/50', thirds: 17, full: false },
+      { label: '1/60', thirds: 18, full: true },
+      { label: '1/80', thirds: 19, full: false },
+      { label: '1/100', thirds: 20, full: false },
+      { label: '1/125', thirds: 21, full: true },
+      { label: '1/160', thirds: 22, full: false },
+      { label: '1/200', thirds: 23, full: false },
+      { label: '1/250', thirds: 24, full: true },
+      { label: '1/320', thirds: 25, full: false },
+      { label: '1/400', thirds: 26, full: false },
+      { label: '1/500', thirds: 27, full: true },
+      { label: '1/640', thirds: 28, full: false },
+      { label: '1/800', thirds: 29, full: false },
+      { label: '1/1000', thirds: 30, full: true },
+      { label: '1/1250', thirds: 31, full: false },
+      { label: '1/1600', thirds: 32, full: false },
+      { label: '1/2000', thirds: 33, full: true },
+      { label: '1/2500', thirds: 34, full: false },
+      { label: '1/3200', thirds: 35, full: false },
+      { label: '1/4000', thirds: 36, full: true },
+      { label: '1/5000', thirds: 37, full: false },
+      { label: '1/6400', thirds: 38, full: false },
+      { label: '1/8000', thirds: 39, full: true }
+    ];
+
+    /* =========================================================================
+       STATO APPLICAZIONE
+       ========================================================================= */
+    const state = {
+      calC: 250, // 250 = sensore piano, 340 = cupola emisferica
+      lastLightSource: null, // 'lux' | 'fc' | 'ev' | 'camera' | null
+      isoIdx: null,
+      lux: null,
+      fc: null,
+      evEff: null,
+      fIdx: null,
+      tIdx: null,
+      constantExposure: false,
+      isShifted: false,
+      outOfRangeThirds: 0,
+      lockedParam: 'iso', // 'f' | 't' | 'iso'
+      triNotice: ''
+    };
+
+    /* =========================================================================
+       FUNZIONI DI UTILITÀ E FORMATTAZIONE
+       ========================================================================= */
+    function clamp(val, min, max) {
+      return Math.min(Math.max(val, min), max);
+    }
+
+    function parseLocaleNumber(raw) {
+      if (typeof raw !== 'string') return NaN;
+      const cleaned = raw.trim().replace(/\s+/g, '').replace(',', '.');
+      if (!cleaned) return NaN;
+      return Number(cleaned);
+    }
+
+    function formatLight(val) {
+      if (val === null || !Number.isFinite(val)) return '';
+      if (val >= 1000) return Math.round(val).toString();
+      if (val >= 100) return val.toFixed(1).replace('.', ',').replace(/,0$/, '');
+      if (val >= 10) return val.toFixed(1).replace('.', ',').replace(/,0$/, '');
+      if (val >= 1) return val.toFixed(2).replace('.', ',').replace(/,?0+$/, '');
+      return val.toFixed(3).replace('.', ',').replace(/,?0+$/, '');
+    }
+
+    function formatEv(val) {
+      if (val === null || !Number.isFinite(val)) return '';
+      const rounded = Math.round(val * 10) / 10;
+      return rounded.toFixed(1).replace('.', ',').replace(/,0$/, '');
+    }
+
+    function formatStopDelta(deltaThirds) {
+      if (deltaThirds === 0) return '0 stop';
+      const sign = deltaThirds > 0 ? '+' : '−';
+      const absT = Math.abs(deltaThirds);
+      const full = Math.floor(absT / 3);
+      const rem = absT % 3;
+      if (full > 0 && rem === 0) return `${sign}${full} stop`;
+      if (full === 0) return `${sign}${rem}/3 stop`;
+      return `${sign}${full} ${rem}/3 stop`;
+    }
+
+    /* =========================================================================
+       MOTORE ESPOSIMETRICO E CURVA PROGRAMMA P
+       ========================================================================= */
+    function computeCurveP(evEff) {
+      // K = terzi di stop sopra (f/1.4, 1") dove EV_eff = 1
+      const targetK = Math.round((evEff - 1) * 3);
+      let a = 0;
+
+      if (targetK <= 9) {
+        // Parte piatta inferiore: f/1.4 fino a 1/8" (EV <= 4)
+        a = 0;
+      } else {
+        // Salita diagonale 1:1 fino a f/22 (a = 24)
+        a = clamp(Math.round((targetK - 9) / 2), 0, 24);
+      }
+
+      const rawB = targetK - a;
+      const clampedB = clamp(rawB, -15, 39);
+      const outOfRangeThirds = targetK - (a + clampedB);
+
+      const fIdx = F_SCALE.findIndex((item) => item.thirds === a);
+      const tIdx = T_SCALE.findIndex((item) => item.thirds === clampedB);
+
+      return {
+        fIdx,
+        tIdx,
+        outOfRangeThirds
+      };
+    }
+
+    function syncMeterFromLight(source) {
+      // source: 'lux' | 'fc' | 'ev' | 'iso'
+      if (source === 'lux' && state.lux !== null) {
+        state.fc = state.lux / LUX_PER_FC;
+        if (state.isoIdx !== null) {
+          const isoVal = ISO_SCALE[state.isoIdx].value;
+          const ev100 = Math.log2(state.lux / (state.calC / 100));
+          state.evEff = ev100 + Math.log2(isoVal / 100);
         }
+      } else if (source === 'fc' && state.fc !== null) {
+        state.lux = state.fc * LUX_PER_FC;
+        if (state.isoIdx !== null) {
+          const isoVal = ISO_SCALE[state.isoIdx].value;
+          const ev100 = Math.log2(state.lux / (state.calC / 100));
+          state.evEff = ev100 + Math.log2(isoVal / 100);
+        }
+      } else if (source === 'ev' && state.evEff !== null) {
+        if (state.isoIdx !== null) {
+          const isoVal = ISO_SCALE[state.isoIdx].value;
+          const ev100 = state.evEff - Math.log2(isoVal / 100);
+          state.lux = (state.calC / 100) * Math.pow(2, ev100);
+          state.fc = state.lux / LUX_PER_FC;
+        }
+      } else if (source === 'iso' && state.isoIdx !== null) {
+        const isoVal = ISO_SCALE[state.isoIdx].value;
+        if (state.lux !== null) {
+          const ev100 = Math.log2(state.lux / (state.calC / 100));
+          state.evEff = ev100 + Math.log2(isoVal / 100);
+        } else if (state.evEff !== null) {
+          const ev100 = state.evEff - Math.log2(isoVal / 100);
+          state.lux = (state.calC / 100) * Math.pow(2, ev100);
+          state.fc = state.lux / LUX_PER_FC;
+        }
+      }
 
-        // Gestione pulsante personalizzato "Installa App"
-        let deferredPrompt = null;
-        const installBtn = document.getElementById('pwa-install-btn');
+      // Calcolo coppia f / T sulla curva P se EV effettivo è disponibile
+      if (state.evEff !== null) {
+        const res = computeCurveP(state.evEff);
+        state.fIdx = res.fIdx;
+        state.tIdx = res.tIdx;
+        state.isShifted = false;
+        state.outOfRangeThirds = res.outOfRangeThirds;
+        if (state.isoIdx !== null) {
+          state.constantExposure = true;
+        }
+      }
+    }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
+    function syncFromCameraFT() {
+      if (state.fIdx === null || state.tIdx === null) return;
+      const a = F_SCALE[state.fIdx].thirds;
+      const b = T_SCALE[state.tIdx].thirds;
+      state.evEff = 1 + (a + b) / 3;
+      state.isShifted = false;
+      state.outOfRangeThirds = 0;
+
+      if (state.isoIdx !== null) {
+        const isoVal = ISO_SCALE[state.isoIdx].value;
+        const ev100 = state.evEff - Math.log2(isoVal / 100);
+        state.lux = (state.calC / 100) * Math.pow(2, ev100);
+        state.fc = state.lux / LUX_PER_FC;
+        state.constantExposure = true;
+      }
+    }
+
+    function applyProgramShiftFromF(newFIdx) {
+      if (state.evEff === null) return;
+      const targetK = Math.round((state.evEff - 1) * 3);
+      const fThirds = F_SCALE[newFIdx].thirds;
+      const desiredB = targetK - fThirds;
+      const clampedB = clamp(desiredB, -15, 39);
+
+      state.fIdx = newFIdx;
+      state.tIdx = T_SCALE.findIndex((item) => item.thirds === clampedB);
+      state.isShifted = true;
+      state.outOfRangeThirds = targetK - (fThirds + clampedB);
+    }
+
+    function applyProgramShiftFromT(newTIdx) {
+      if (state.evEff === null) return;
+      const targetK = Math.round((state.evEff - 1) * 3);
+      const tThirds = T_SCALE[newTIdx].thirds;
+      const desiredA = targetK - tThirds;
+      const clampedA = clamp(desiredA, 0, 24);
+
+      state.tIdx = newTIdx;
+      state.fIdx = F_SCALE.findIndex((item) => item.thirds === clampedA);
+      state.isShifted = true;
+      state.outOfRangeThirds = targetK - (clampedA + tThirds);
+    }
+
+    /* =========================================================================
+       AGGIORNAMENTO INTERFACCIA E GESTIONE DROPDOWN
+       ========================================================================= */
+    function closeAllDropdowns() {
+      ['iso', 'f', 't'].forEach((key) => {
+        const menuEl = document.getElementById(`menu-${key}`);
+        const btnEl = document.getElementById(`btn-${key}`);
+        if (menuEl) menuEl.classList.add('hidden');
+        if (btnEl) btnEl.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function toggleDropdown(key) {
+      const menuEl = document.getElementById(`menu-${key}`);
+      const btnEl = document.getElementById(`btn-${key}`);
+      if (!menuEl || !btnEl) return;
+
+      const isOpening = menuEl.classList.contains('hidden');
+      closeAllDropdowns();
+
+      if (isOpening) {
+        menuEl.classList.remove('hidden');
+        btnEl.setAttribute('aria-expanded', 'true');
+        const selectedEl = menuEl.querySelector('.is-selected');
+        if (selectedEl) {
+          selectedEl.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+
+    function stepDropdown(key, scale, currentIdx, delta, onSelect) {
+      const nextIdx =
+        currentIdx === null
+          ? delta > 0
+            ? 0
+            : scale.length - 1
+          : clamp(currentIdx + delta, 0, scale.length - 1);
+      onSelect(nextIdx);
+    }
+
+    function initDropdownEvents() {
+      ['iso', 'f', 't'].forEach((key) => {
+        const btnEl = document.getElementById(`btn-${key}`);
+        if (!btnEl) return;
+
+        btnEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleDropdown(key);
+        });
+
+        btnEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeAllDropdowns();
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
-            deferredPrompt = e;
-            if (installBtn) {
-                installBtn.classList.remove('hidden');
+            const delta = e.key === 'ArrowDown' ? 1 : -1;
+            if (key === 'iso') {
+              stepDropdown('iso', ISO_SCALE, state.isoIdx, delta, (idx) => {
+                const menuItem = document.querySelector(`#menu-iso .dropdown-item[data-index="${idx}"]`);
+                if (menuItem) menuItem.click();
+              });
+            } else if (key === 'f') {
+              stepDropdown('f', F_SCALE, state.fIdx, delta, (idx) => {
+                const menuItem = document.querySelector(`#menu-f .dropdown-item[data-index="${idx}"]`);
+                if (menuItem) menuItem.click();
+              });
+            } else if (key === 't') {
+              stepDropdown('t', T_SCALE, state.tIdx, delta, (idx) => {
+                const menuItem = document.querySelector(`#menu-t .dropdown-item[data-index="${idx}"]`);
+                if (menuItem) menuItem.click();
+              });
             }
+          }
         });
+      });
 
-        if (installBtn) {
-            installBtn.addEventListener('click', async () => {
-                if (!deferredPrompt) return;
-                deferredPrompt.prompt();
-                await deferredPrompt.userChoice;
-                deferredPrompt = null;
-                installBtn.classList.add('hidden');
-            });
+      document.addEventListener('click', closeAllDropdowns);
+    }
+
+    function populateDropdown(key, scale, onSelect) {
+      const menuEl = document.getElementById(`menu-${key}`);
+      if (!menuEl) return;
+      menuEl.innerHTML = '';
+
+      scale.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = `dropdown-item ${item.full ? 'stop-full' : 'stop-third'}`;
+        div.dataset.index = String(idx);
+        div.setAttribute('role', 'option');
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = item.label;
+        div.appendChild(labelSpan);
+
+        if (item.full) {
+          const badge = document.createElement('span');
+          badge.className = 'text-[10px] font-normal text-neutral-500';
+          badge.textContent = '●';
+          div.appendChild(badge);
         }
 
-        window.addEventListener('appinstalled', () => {
-            deferredPrompt = null;
-            if (installBtn) {
-                installBtn.classList.add('hidden');
-            }
+        div.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllDropdowns();
+          onSelect(idx);
         });
-    </script>
+
+        menuEl.appendChild(div);
+      });
+    }
+
+    function renderDropdownButton(key, scale, selectedIdx) {
+      const btnEl = document.getElementById(`btn-${key}`);
+      const valEl = document.getElementById(`val-${key}`);
+      const menuEl = document.getElementById(`menu-${key}`);
+      if (!btnEl || !valEl || !menuEl) return;
+
+      if (selectedIdx === null || !scale[selectedIdx]) {
+        valEl.textContent = '';
+        valEl.className = 'flex-1 text-center';
+        btnEl.classList.add('is-empty');
+      } else {
+        const item = scale[selectedIdx];
+        valEl.textContent = item.label;
+        valEl.className = `flex-1 text-center ${item.full ? 'stop-full' : 'stop-third'}`;
+        btnEl.classList.remove('is-empty');
+      }
+
+      const items = menuEl.querySelectorAll('.dropdown-item');
+      items.forEach((el) => {
+        const isSel = selectedIdx !== null && Number(el.dataset.index) === selectedIdx;
+        el.classList.toggle('is-selected', isSel);
+      });
+    }
+
+    function updatePrompts() {
+      const isoPrompt = document.getElementById('prompt-iso');
+      const luxPrompt = document.getElementById('prompt-lux');
+      const fcPrompt = document.getElementById('prompt-fc');
+      const fPrompt = document.getElementById('prompt-f');
+      const tPrompt = document.getElementById('prompt-t');
+
+      if (isoPrompt) isoPrompt.classList.toggle('is-filled', state.isoIdx !== null);
+      if (luxPrompt) luxPrompt.classList.toggle('is-filled', state.lux !== null);
+      if (fcPrompt) fcPrompt.classList.toggle('is-filled', state.fc !== null);
+      if (fPrompt) fPrompt.classList.toggle('is-filled', state.fIdx !== null);
+      if (tPrompt) tPrompt.classList.toggle('is-filled', state.tIdx !== null);
+    }
+
+    function renderAll() {
+      renderDropdownButton('iso', ISO_SCALE, state.isoIdx);
+      renderDropdownButton('f', F_SCALE, state.fIdx);
+      renderDropdownButton('t', T_SCALE, state.tIdx);
+
+      const inputLux = document.getElementById('input-lux');
+      const inputFc = document.getElementById('input-fc');
+      const inputEv = document.getElementById('input-ev');
+
+      if (document.activeElement !== inputLux) {
+        inputLux.value = formatLight(state.lux);
+      }
+      if (document.activeElement !== inputFc) {
+        inputFc.value = formatLight(state.fc);
+      }
+      if (document.activeElement !== inputEv) {
+        inputEv.value = formatEv(state.evEff);
+      }
+
+      updatePrompts();
+
+      // Toggle esposizione costante
+      const constBtn = document.getElementById('btn-const-exp');
+      if (constBtn) {
+        constBtn.classList.toggle('is-active', state.constantExposure);
+        constBtn.setAttribute('aria-pressed', state.constantExposure ? 'true' : 'false');
+      }
+
+      // Aggiorna stato selettore formula di calibrazione (C = 250 vs C = 340)
+      const btnCal250 = document.getElementById('btn-cal-250');
+      const btnCal340 = document.getElementById('btn-cal-340');
+      const calHint = document.getElementById('cal-formula-hint');
+      if (btnCal250 && btnCal340) {
+        const is250 = state.calC === 250;
+        btnCal250.classList.toggle('is-active', is250);
+        btnCal250.setAttribute('aria-pressed', is250 ? 'true' : 'false');
+        btnCal340.classList.toggle('is-active', !is250);
+        btnCal340.setAttribute('aria-pressed', !is250 ? 'true' : 'false');
+      }
+      if (calHint) {
+        calHint.textContent =
+          state.calC === 250 ? 'EV₁₀₀ = log₂(Lux / 2,5)' : 'EV₁₀₀ = log₂(Lux / 3,4)';
+      }
+
+      // Status banner e Azzeramento
+      const statusBanner = document.getElementById('status-banner');
+      const statusText = document.getElementById('status-text');
+      const btnResetP = document.getElementById('btn-reset-p');
+      const btnClearAll = document.getElementById('btn-clear-all');
+
+      const hasAnyValue =
+        state.isoIdx !== null ||
+        state.lux !== null ||
+        state.fc !== null ||
+        state.evEff !== null ||
+        state.fIdx !== null ||
+        state.tIdx !== null;
+
+      btnClearAll.classList.toggle('hidden', !hasAnyValue);
+
+      if (state.outOfRangeThirds !== 0) {
+        statusBanner.classList.remove('hidden');
+        const dir = state.outOfRangeThirds > 0 ? 'Sovraesposizione' : 'Sottoesposizione';
+        statusText.textContent = `Fuori scala (${dir} di ${formatStopDelta(Math.abs(state.outOfRangeThirds))})`;
+        btnResetP.classList.toggle('hidden', !state.isShifted);
+      } else if (state.isShifted) {
+        statusBanner.classList.remove('hidden');
+        statusText.textContent = 'Compensazione attiva (esposizione costante)';
+        btnResetP.classList.remove('hidden');
+      } else {
+        statusBanner.classList.add('hidden');
+        btnResetP.classList.add('hidden');
+      }
+
+      // Aggiorna anche il Triangolo dell'Esposizione
+      renderTriangle();
+    }
+
+    /* =========================================================================
+       PARTE 2: TRIANGOLO DELL'ESPOSIZIONE INTERATTIVO
+       ========================================================================= */
+    const TRI_CX = 410;
+    const TRI_CY = 375;
+    const TRI_R_OUTER = 345; // Raggio dei 3 vertici esterni del triangolo di sfondo
+    const TRI_STEP_PX = 5.6; // Passo uniforme per 1/3 di stop su tutti e 3 gli assi
+
+    // Raggi base dal centro per gli assi graduati
+    // u = distanza in terzi di stop verso l'esterno (+ luce)
+    // f: u_f = 24 - a (0 .. 24)
+    // t: u_t = 39 - thirds (0 .. 54)
+    // iso: u_iso = isoIdx (0 .. 34)
+    const TRI_R0_F = 72;
+    const TRI_R0_T = 26;
+    const TRI_R0_ISO = 42;
+
+    // Angoli degli assi (in radianti, SVG: y verso il basso)
+    const ANG_F = -Math.PI / 2;         // -90° (alto)
+    const ANG_T = (5 * Math.PI) / 6;    // +150° (basso-sinistra)
+    const ANG_ISO = Math.PI / 6;        // +30° (basso-destra)
+
+    const TRI_ANGLES = { f: ANG_F, t: ANG_T, iso: ANG_ISO };
+    const TRI_HIT_RADIUS_SVG = 46; // Ampia tolleranza per dita su smartphone/iPad
+
+    let dragParam = null;
+    let activePointerId = null;
+    let dragGrabOffset = 0;
+
+    function axisPoint(angle, radius) {
+      return {
+        x: TRI_CX + radius * Math.cos(angle),
+        y: TRI_CY + radius * Math.sin(angle)
+      };
+    }
+
+    function uToRadius(param, u) {
+      if (param === 'f') return TRI_R0_F + u * TRI_STEP_PX;
+      if (param === 't') return TRI_R0_T + u * TRI_STEP_PX;
+      return TRI_R0_ISO + u * TRI_STEP_PX;
+    }
+
+    function radiusToU(param, r) {
+      if (param === 'f') return clamp(Math.round((r - TRI_R0_F) / TRI_STEP_PX), 0, 24);
+      if (param === 't') return clamp(Math.round((r - TRI_R0_T) / TRI_STEP_PX), 0, 54);
+      return clamp(Math.round((r - TRI_R0_ISO) / TRI_STEP_PX), 0, 34);
+    }
+
+    function clientToSvgCoords(svg, clientX, clientY) {
+      const ctm = svg.getScreenCTM();
+      if (ctm) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const transformed = pt.matrixTransform(ctm.inverse());
+        return { x: transformed.x, y: transformed.y };
+      }
+      const rect = svg.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * 820,
+        y: ((clientY - rect.top) / rect.height) * 610
+      };
+    }
+
+    function getCurrentHandlePositions() {
+      if (state.fIdx === null || state.tIdx === null || state.isoIdx === null) {
+        return null;
+      }
+      const uF = 24 - F_SCALE[state.fIdx].thirds;
+      const uT = 39 - T_SCALE[state.tIdx].thirds;
+      const uIso = state.isoIdx;
+      return {
+        f: axisPoint(ANG_F, uToRadius('f', uF)),
+        t: axisPoint(ANG_T, uToRadius('t', uT)),
+        iso: axisPoint(ANG_ISO, uToRadius('iso', uIso))
+      };
+    }
+
+    function findTargetHandle(svgX, svgY) {
+      const positions = getCurrentHandlePositions();
+      if (!positions) return null;
+
+      let bestFreeKey = null;
+      let bestFreeDist = TRI_HIT_RADIUS_SVG;
+
+      ['f', 't', 'iso'].forEach((key) => {
+        if (key === state.lockedParam) return;
+        const pt = positions[key];
+        const dist = Math.hypot(svgX - pt.x, svgY - pt.y);
+        if (dist <= bestFreeDist) {
+          bestFreeDist = dist;
+          bestFreeKey = key;
+        }
+      });
+
+      if (bestFreeKey) return { key: bestFreeKey, locked: false };
+
+      const lockedPt = positions[state.lockedParam];
+      const lockedDist = Math.hypot(svgX - lockedPt.x, svgY - lockedPt.y);
+      if (lockedDist <= 34) {
+        return { key: state.lockedParam, locked: true };
+      }
+
+      return null;
+    }
+
+    function ensurePersistentHandleNodes() {
+      const handlesGroup = document.getElementById('tri-handles');
+      if (!handlesGroup || handlesGroup.children.length === 3) return;
+
+      handlesGroup.innerHTML = ['f', 't', 'iso']
+        .map(
+          (key) => `
+            <g id="tri-handle-${key}" data-handle="${key}" class="hidden">
+              <circle class="tri-hit" cx="0" cy="0" r="34" fill="transparent" />
+              <circle class="tri-halo hidden" cx="0" cy="0" r="22" fill="rgba(15, 61, 145, 0.16)" />
+              <circle class="tri-dot" cx="0" cy="0" r="9.5" fill="#ffffff" stroke="#0f3d91" stroke-width="2.8" />
+              <circle class="tri-lock-core hidden" cx="0" cy="0" r="3" fill="#ffffff" />
+            </g>
+          `
+        )
+        .join('');
+    }
+
+    function buildTriangleStaticGeometry() {
+      const sectorsGroup = document.getElementById('tri-sectors');
+      const axesGroup = document.getElementById('tri-axes');
+      if (!sectorsGroup || !axesGroup) return;
+
+      const vTop = axisPoint(ANG_F, TRI_R_OUTER);
+      const vLeft = axisPoint(ANG_T, TRI_R_OUTER);
+      const vRight = axisPoint(ANG_ISO, TRI_R_OUTER);
+
+      sectorsGroup.innerHTML = `
+        <polygon points="${TRI_CX},${TRI_CY} ${vTop.x},${vTop.y} ${vLeft.x},${vLeft.y}" fill="#9fd3df" />
+        <polygon points="${TRI_CX},${TRI_CY} ${vTop.x},${vTop.y} ${vRight.x},${vRight.y}" fill="#f58a66" />
+        <polygon points="${TRI_CX},${TRI_CY} ${vLeft.x},${vLeft.y} ${vRight.x},${vRight.y}" fill="#f9d68d" />
+      `;
+
+      let svgContent = `
+        <line x1="${TRI_CX}" y1="${TRI_CY}" x2="${vTop.x}" y2="${vTop.y}" stroke="#111" stroke-width="1.6" />
+        <line x1="${TRI_CX}" y1="${TRI_CY}" x2="${vLeft.x}" y2="${vLeft.y}" stroke="#111" stroke-width="1.6" />
+        <line x1="${TRI_CX}" y1="${TRI_CY}" x2="${vRight.x}" y2="${vRight.y}" stroke="#111" stroke-width="1.6" />
+      `;
+
+      // Titoli degli assi
+      svgContent += `
+        <text x="${TRI_CX - 18}" y="${TRI_CY - 160}" transform="rotate(-90 ${TRI_CX - 18} ${TRI_CY - 160})"
+              font-size="13" font-weight="700" fill="#111" text-anchor="middle">apertura di DIAFRAMMA</text>
+        <text x="${TRI_CX - 145}" y="${TRI_CY + 125}" transform="rotate(-30 ${TRI_CX - 145} ${TRI_CY + 125})"
+              font-size="13" font-weight="700" fill="#111" text-anchor="middle">TEMPO di otturazione</text>
+        <text x="${TRI_CX + 145}" y="${TRI_CY + 125}" transform="rotate(30 ${TRI_CX + 145} ${TRI_CY + 125})"
+              font-size="13" font-weight="700" fill="#111" text-anchor="middle">SENSIBILITÀ ISO</text>
+      `;
+
+      // Tacche asse Diaframma (F)
+      F_SCALE.forEach((item) => {
+        const u = 24 - item.thirds;
+        const r = uToRadius('f', u);
+        const pt = axisPoint(ANG_F, r);
+        const tickLen = item.full ? 9 : 4.5;
+        const strokeW = item.full ? 1.5 : 0.9;
+        svgContent += `<line x1="${pt.x - tickLen}" y1="${pt.y}" x2="${pt.x + tickLen}" y2="${pt.y}" stroke="#111" stroke-width="${strokeW}" />`;
+        if (item.full) {
+          svgContent += `<text x="${pt.x + 13}" y="${pt.y + 4}" font-size="11.5" font-weight="700" fill="#111" text-anchor="start">${item.label}</text>`;
+        }
+      });
+
+      // Tacche asse Tempo (T)
+      T_SCALE.forEach((item) => {
+        const u = 39 - item.thirds;
+        const r = uToRadius('t', u);
+        const pt = axisPoint(ANG_T, r);
+        const tickLen = item.full ? 9 : 4.5;
+        const strokeW = item.full ? 1.5 : 0.9;
+        const nx = Math.sin(ANG_T);
+        const ny = -Math.cos(ANG_T);
+        svgContent += `<line x1="${pt.x - nx * tickLen}" y1="${pt.y - ny * tickLen}" x2="${pt.x + nx * tickLen}" y2="${pt.y + ny * tickLen}" stroke="#111" stroke-width="${strokeW}" />`;
+        if (item.full) {
+          const lx = pt.x - nx * 13;
+          const ly = pt.y - ny * 13;
+          svgContent += `<text x="${lx}" y="${ly}" transform="rotate(60 ${lx} ${ly})" font-size="10.5" font-weight="700" fill="#111" text-anchor="end" dominant-baseline="middle">${item.label}</text>`;
+        }
+      });
+
+      // Tacche asse Sensibilità (ISO)
+      ISO_SCALE.forEach((item, idx) => {
+        const r = uToRadius('iso', idx);
+        const pt = axisPoint(ANG_ISO, r);
+        const tickLen = item.full ? 9 : 4.5;
+        const strokeW = item.full ? 1.5 : 0.9;
+        const nx = Math.sin(ANG_ISO);
+        const ny = -Math.cos(ANG_ISO);
+        svgContent += `<line x1="${pt.x - nx * tickLen}" y1="${pt.y - ny * tickLen}" x2="${pt.x + nx * tickLen}" y2="${pt.y + ny * tickLen}" stroke="#111" stroke-width="${strokeW}" />`;
+        if (item.full) {
+          const lx = pt.x + nx * 13;
+          const ly = pt.y + ny * 13;
+          svgContent += `<text x="${lx}" y="${ly}" transform="rotate(-60 ${lx} ${ly})" font-size="10.5" font-weight="700" fill="#111" text-anchor="start" dominant-baseline="middle">${item.label}</text>`;
+        }
+      });
+
+      axesGroup.innerHTML = svgContent;
+      ensurePersistentHandleNodes();
+    }
+
+    function renderTriangle() {
+      const poly = document.getElementById('tri-active-poly');
+      const equivF = document.getElementById('equiv-f');
+      const equivT = document.getElementById('equiv-t');
+      const equivIso = document.getElementById('equiv-iso');
+      const equivDelta = document.getElementById('equiv-delta');
+      const noticeEl = document.getElementById('tri-notice');
+      if (!poly || !equivF || !equivT || !equivIso || !noticeEl) return;
+
+      ensurePersistentHandleNodes();
+
+      // Aggiorna stato pulsanti blocco parametro
+      ['f', 't', 'iso'].forEach((p) => {
+        const btn = document.getElementById(`lock-btn-${p}`);
+        if (btn) {
+          btn.classList.toggle('is-locked', state.lockedParam === p);
+        }
+      });
+
+      const positions = getCurrentHandlePositions();
+      const formatEquivFHtml = (label) =>
+        `<span class="italic font-serif">f.</span>${label}`;
+
+      if (!positions) {
+        poly.classList.add('hidden');
+        ['f', 't', 'iso'].forEach((key) => {
+          const g = document.getElementById(`tri-handle-${key}`);
+          if (g) g.classList.add('hidden');
+        });
+        equivF.innerHTML =
+          state.fIdx !== null ? formatEquivFHtml(F_SCALE[state.fIdx].label) : '--';
+        equivT.textContent = state.tIdx !== null ? `T ${T_SCALE[state.tIdx].label}` : '--';
+        equivIso.textContent = state.isoIdx !== null ? `${ISO_SCALE[state.isoIdx].label} iso` : '--';
+        if (equivDelta) equivDelta.classList.add('hidden');
+        noticeEl.textContent = state.triNotice || 'Imposta ISO, f e T per attivare il triangolo interattivo.';
+        return;
+      }
+
+      equivF.innerHTML = formatEquivFHtml(F_SCALE[state.fIdx].label);
+      equivT.textContent = `T ${T_SCALE[state.tIdx].label}`;
+      equivIso.textContent = `${ISO_SCALE[state.isoIdx].label} iso`;
+      if (equivDelta) {
+        if (state.evEff !== null) {
+          equivDelta.textContent = `EV ${formatEv(state.evEff)}`;
+          equivDelta.classList.remove('hidden');
+        } else {
+          equivDelta.classList.add('hidden');
+        }
+      }
+      noticeEl.textContent = state.triNotice;
+
+      const { f: pF, t: pT, iso: pIso } = positions;
+      poly.setAttribute('points', `${pF.x},${pF.y} ${pT.x},${pT.y} ${pIso.x},${pIso.y}`);
+      poly.classList.remove('hidden');
+
+      // Aggiorna i nodi esistenti senza ricreare il DOM
+      ['f', 't', 'iso'].forEach((key) => {
+        const g = document.getElementById(`tri-handle-${key}`);
+        if (!g) return;
+
+        const pt = positions[key];
+        const isLocked = state.lockedParam === key;
+        const isDragging = dragParam === key;
+
+        g.setAttribute(
+          'class',
+          isLocked
+            ? 'tri-handle-locked'
+            : `tri-handle-free ${isDragging ? 'is-dragging' : ''}`
+        );
+
+        const hit = g.querySelector('.tri-hit');
+        const halo = g.querySelector('.tri-halo');
+        const dot = g.querySelector('.tri-dot');
+        const lockCore = g.querySelector('.tri-lock-core');
+
+        if (hit) {
+          hit.setAttribute('cx', pt.x);
+          hit.setAttribute('cy', pt.y);
+        }
+        if (halo) {
+          halo.setAttribute('cx', pt.x);
+          halo.setAttribute('cy', pt.y);
+          halo.classList.toggle('hidden', !isDragging);
+        }
+        if (dot) {
+          dot.setAttribute('cx', pt.x);
+          dot.setAttribute('cy', pt.y);
+          dot.setAttribute('r', isDragging ? '12' : '9.5');
+          dot.setAttribute('fill', isLocked ? '#111111' : '#ffffff');
+          dot.setAttribute('stroke', isLocked ? '#ffffff' : '#0f3d91');
+        }
+        if (lockCore) {
+          lockCore.setAttribute('cx', pt.x);
+          lockCore.setAttribute('cy', pt.y);
+          lockCore.classList.toggle('hidden', !isLocked);
+        }
+      });
+    }
+
+    function setLockedParam(param) {
+      state.lockedParam = param;
+      state.triNotice = '';
+      renderTriangle();
+    }
+
+    function applyTriangleDrag(draggedKey, clientX, clientY) {
+      if (state.fIdx === null || state.tIdx === null || state.isoIdx === null) return;
+      if (draggedKey === state.lockedParam) return;
+
+      const svg = document.getElementById('exposure-triangle-svg');
+      const { x: svgX, y: svgY } = clientToSvgCoords(svg, clientX, clientY);
+      const ang = TRI_ANGLES[draggedKey];
+
+      // Proiezione scalare lungo l'asse dal centro con compensazione offset iniziale del dito
+      const dx = svgX - TRI_CX;
+      const dy = svgY - TRI_CY;
+      const projectedRadius = dx * Math.cos(ang) + dy * Math.sin(ang) + dragGrabOffset;
+      const desiredU = radiusToU(draggedKey, projectedRadius);
+
+      // Valori correnti in terzi di stop verso l'esterno (+ luce)
+      const currU = {
+        f: 24 - F_SCALE[state.fIdx].thirds,
+        t: 39 - T_SCALE[state.tIdx].thirds,
+        iso: state.isoIdx
+      };
+
+      const maxU = { f: 24, t: 54, iso: 34 };
+      const allKeys = ['f', 't', 'iso'];
+      const compKey = allKeys.find((k) => k !== draggedKey && k !== state.lockedParam);
+
+      // Invariante esposimetrica costante: u_f + u_t + u_iso = S
+      const sumLockedFixed = currU[draggedKey] + currU[compKey];
+
+      // Calcola il limite ammissibile per mantenere compKey dentro [0, maxU[compKey]]
+      const minDragForComp = sumLockedFixed - maxU[compKey];
+      const maxDragForComp = sumLockedFixed;
+
+      const clampedDragU = clamp(
+        desiredU,
+        Math.max(0, minDragForComp),
+        Math.min(maxU[draggedKey], maxDragForComp)
+      );
+      const newCompU = sumLockedFixed - clampedDragU;
+
+      let nextNotice = '';
+      if (
+        desiredU !== clampedDragU &&
+        (clampedDragU === minDragForComp || clampedDragU === maxDragForComp)
+      ) {
+        const compLabel =
+          compKey === 'f' ? 'Diaframma (f)' : compKey === 't' ? 'Tempo (T)' : 'Sensibilità (ISO)';
+        nextNotice = `Limite di scala raggiunto su ${compLabel}: esposizione mantenuta costante.`;
+      }
+
+      // Evita ricalcoli e redraw inutili finché non scatta almeno 1/3 di stop
+      if (clampedDragU === currU[draggedKey] && nextNotice === state.triNotice) {
+        return;
+      }
+
+      state.triNotice = nextNotice;
+
+      // Applica i nuovi indici
+      const nextU = { ...currU, [draggedKey]: clampedDragU, [compKey]: newCompU };
+
+      state.fIdx = F_SCALE.findIndex((item) => item.thirds === 24 - nextU.f);
+      state.tIdx = T_SCALE.findIndex((item) => item.thirds === 39 - nextU.t);
+      state.isoIdx = nextU.iso;
+
+      // Aggiorna EV effettivo e sincronizza esposimetro superiore
+      const a = F_SCALE[state.fIdx].thirds;
+      const b = T_SCALE[state.tIdx].thirds;
+      state.evEff = 1 + (a + b) / 3;
+
+      if (state.lux !== null) {
+        const isoVal = ISO_SCALE[state.isoIdx].value;
+        const ev100 = Math.log2(state.lux / (state.calC / 100));
+        state.evEff = ev100 + Math.log2(isoVal / 100);
+      } else {
+        const isoVal = ISO_SCALE[state.isoIdx].value;
+        const ev100 = state.evEff - Math.log2(isoVal / 100);
+        state.lux = (state.calC / 100) * Math.pow(2, ev100);
+        state.fc = state.lux / LUX_PER_FC;
+      }
+
+      state.isShifted = true;
+      state.outOfRangeThirds = 0;
+      state.constantExposure = true;
+
+      renderAll();
+    }
+
+    function initTriangleEvents() {
+      buildTriangleStaticGeometry();
+
+      // Bottoni selezione parametro bloccato
+      ['f', 't', 'iso'].forEach((p) => {
+        const btn = document.getElementById(`lock-btn-${p}`);
+        if (btn) {
+          btn.classList.toggle('is-locked', state.lockedParam === p);
+          btn.addEventListener('click', () => setLockedParam(p));
+        }
+      });
+
+      const svg = document.getElementById('exposure-triangle-svg');
+
+      // Impedisce a iOS Safari/Chrome di avviare lo scroll SOLO quando si tocca vicino a un vertice
+      svg.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length !== 1) return;
+          const touch = e.touches[0];
+          const { x, y } = clientToSvgCoords(svg, touch.clientX, touch.clientY);
+          if (findTargetHandle(x, y)) {
+            e.preventDefault();
+          }
+        },
+        { passive: false }
+      );
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        const { x: svgX, y: svgY } = clientToSvgCoords(svg, e.clientX, e.clientY);
+        const hit = findTargetHandle(svgX, svgY);
+        if (!hit) return;
+
+        if (hit.locked) {
+          state.triNotice =
+            'Questo parametro è bloccato. Scegli un altro parametro fisso per spostarlo.';
+          renderTriangle();
+          return;
+        }
+
+        dragParam = hit.key;
+        activePointerId = e.pointerId;
+
+        const currU = {
+          f: 24 - F_SCALE[state.fIdx].thirds,
+          t: 39 - T_SCALE[state.tIdx].thirds,
+          iso: state.isoIdx
+        };
+        const ang = TRI_ANGLES[dragParam];
+        const pointerProj = (svgX - TRI_CX) * Math.cos(ang) + (svgY - TRI_CY) * Math.sin(ang);
+        dragGrabOffset = uToRadius(dragParam, currU[dragParam]) - pointerProj;
+
+        svg.classList.add('is-dragging');
+        try {
+          svg.setPointerCapture(e.pointerId);
+        } catch (_) {}
+
+        e.preventDefault();
+        renderTriangle();
+      });
+
+      svg.addEventListener('pointermove', (e) => {
+        if (!dragParam || e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        applyTriangleDrag(dragParam, e.clientX, e.clientY);
+      });
+
+      const finishDrag = (e) => {
+        if (!dragParam || (e && e.pointerId !== activePointerId)) return;
+        try {
+          if (activePointerId !== null) svg.releasePointerCapture(activePointerId);
+        } catch (_) {}
+        dragParam = null;
+        activePointerId = null;
+        dragGrabOffset = 0;
+        svg.classList.remove('is-dragging');
+        renderTriangle();
+      };
+
+      svg.addEventListener('pointerup', finishDrag);
+      svg.addEventListener('pointercancel', finishDrag);
+    }
+
+    /* =========================================================================
+       INIZIALIZZAZIONE EVENTI ESPOSIMETRO
+       ========================================================================= */
+    function setCalibrationConstant(newCalC) {
+      if (state.calC === newCalC) return;
+      state.calC = newCalC;
+      state.triNotice = '';
+
+      if (state.lastLightSource === 'lux' || state.lastLightSource === 'fc') {
+        if (state.lux !== null) {
+          syncMeterFromLight(state.lastLightSource);
+        }
+      } else if (state.evEff !== null && state.isoIdx !== null) {
+        // Mantiene fissi EV, f, T, ISO e aggiorna Lux e fc in base al diffusore scelto
+        const isoVal = ISO_SCALE[state.isoIdx].value;
+        const ev100 = state.evEff - Math.log2(isoVal / 100);
+        state.lux = (state.calC / 100) * Math.pow(2, ev100);
+        state.fc = state.lux / LUX_PER_FC;
+      }
+
+      renderAll();
+    }
+
+    function initEvents() {
+      document.getElementById('btn-cal-250').addEventListener('click', () => {
+        setCalibrationConstant(250);
+      });
+      document.getElementById('btn-cal-340').addEventListener('click', () => {
+        setCalibrationConstant(340);
+      });
+
+      populateDropdown('iso', ISO_SCALE, (idx) => {
+        state.isoIdx = idx;
+        state.triNotice = '';
+        if (state.lux !== null || state.evEff !== null) {
+          syncMeterFromLight('iso');
+        } else if (state.fIdx !== null && state.tIdx !== null) {
+          syncFromCameraFT();
+        }
+        renderAll();
+      });
+
+      populateDropdown('f', F_SCALE, (idx) => {
+        state.triNotice = '';
+        if (state.constantExposure && state.evEff !== null) {
+          applyProgramShiftFromF(idx);
+        } else {
+          state.fIdx = idx;
+          if (state.tIdx !== null) {
+            state.lastLightSource = 'camera';
+            syncFromCameraFT();
+          }
+        }
+        renderAll();
+      });
+
+      populateDropdown('t', T_SCALE, (idx) => {
+        state.triNotice = '';
+        if (state.constantExposure && state.evEff !== null) {
+          applyProgramShiftFromT(idx);
+        } else {
+          state.tIdx = idx;
+          if (state.fIdx !== null) {
+            state.lastLightSource = 'camera';
+            syncFromCameraFT();
+          }
+        }
+        renderAll();
+      });
+
+      initDropdownEvents();
+
+      // Input Lux
+      const inputLux = document.getElementById('input-lux');
+      inputLux.addEventListener('input', () => {
+        const val = parseLocaleNumber(inputLux.value);
+        state.triNotice = '';
+        if (!Number.isFinite(val) || val <= 0) {
+          if (inputLux.value.trim() === '') {
+            state.lastLightSource = null;
+            state.lux = null;
+            state.fc = null;
+            state.evEff = null;
+            state.fIdx = null;
+            state.tIdx = null;
+            state.constantExposure = false;
+            state.isShifted = false;
+            state.outOfRangeThirds = 0;
+            renderAll();
+          }
+          return;
+        }
+        state.lastLightSource = 'lux';
+        state.lux = val;
+        syncMeterFromLight('lux');
+        renderAll();
+      });
+      inputLux.addEventListener('blur', renderAll);
+
+      // Input fc
+      const inputFc = document.getElementById('input-fc');
+      inputFc.addEventListener('input', () => {
+        const val = parseLocaleNumber(inputFc.value);
+        state.triNotice = '';
+        if (!Number.isFinite(val) || val <= 0) {
+          if (inputFc.value.trim() === '') {
+            state.lastLightSource = null;
+            state.lux = null;
+            state.fc = null;
+            state.evEff = null;
+            state.fIdx = null;
+            state.tIdx = null;
+            state.constantExposure = false;
+            state.isShifted = false;
+            state.outOfRangeThirds = 0;
+            renderAll();
+          }
+          return;
+        }
+        state.lastLightSource = 'fc';
+        state.fc = val;
+        syncMeterFromLight('fc');
+        renderAll();
+      });
+      inputFc.addEventListener('blur', renderAll);
+
+      // Input EV
+      const inputEv = document.getElementById('input-ev');
+      inputEv.addEventListener('input', () => {
+        const val = parseLocaleNumber(inputEv.value);
+        state.triNotice = '';
+        if (!Number.isFinite(val)) {
+          if (inputEv.value.trim() === '') {
+            state.lastLightSource = null;
+            state.lux = null;
+            state.fc = null;
+            state.evEff = null;
+            state.fIdx = null;
+            state.tIdx = null;
+            state.constantExposure = false;
+            state.isShifted = false;
+            state.outOfRangeThirds = 0;
+            renderAll();
+          }
+          return;
+        }
+        state.lastLightSource = 'ev';
+        state.evEff = clamp(val, -10, 26);
+        syncMeterFromLight('ev');
+        renderAll();
+      });
+      inputEv.addEventListener('blur', renderAll);
+
+      // Toggle esposizione costante
+      document.getElementById('btn-const-exp').addEventListener('click', () => {
+        state.constantExposure = !state.constantExposure;
+        renderAll();
+      });
+
+      // Ripristina curva P
+      document.getElementById('btn-reset-p').addEventListener('click', () => {
+        if (state.evEff === null) return;
+        const res = computeCurveP(state.evEff);
+        state.fIdx = res.fIdx;
+        state.tIdx = res.tIdx;
+        state.isShifted = false;
+        state.outOfRangeThirds = res.outOfRangeThirds;
+        state.triNotice = '';
+        renderAll();
+      });
+
+      // Azzera tutti i campi
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        state.lastLightSource = null;
+        state.isoIdx = null;
+        state.lux = null;
+        state.fc = null;
+        state.evEff = null;
+        state.fIdx = null;
+        state.tIdx = null;
+        state.constantExposure = false;
+        state.isShifted = false;
+        state.outOfRangeThirds = 0;
+        state.triNotice = '';
+        renderAll();
+      });
+    }
+
+    // Avvio al caricamento del DOM
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      initTriangleEvents();
+      renderAll();
+    });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Registrazione Service Worker non riuscita:', err);
+        });
+      });
+    }
+  </script>
 </body>
 </html>

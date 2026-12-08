@@ -1,43 +1,32 @@
 {
-  "name": "Profondità di Campo (DoF) — Simulatore Fotografico",
-  "short_name": "Simulatore DoF",
-  "description": "Simulatore fotografico interattivo di Profondità di Campo, Distanza Iperfocale e Bokeh — Corso di Fotografia Accademia Albertina 2026",
+  "name": "Esposimetro Fotografico",
+  "short_name": "Esposimetro",
+  "description": "Calcolatore dell'esposizione fotografica (ISO, Lux, fc, EV, f, T) e Triangolo dell'Esposizione interattivo — Corso di Fotografia Accademia Albertina.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090e1a",
-  "theme_color": "#090e1a",
+  "background_color": "#8f8f8f",
+  "theme_color": "#8f8f8f",
   "lang": "it",
-  "categories": [
-    "education",
-    "photography",
-    "utilities"
-  ],
   "icons": [
     {
-      "src": "./icons/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-maskable-512.png",
+      "src": "./icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }
