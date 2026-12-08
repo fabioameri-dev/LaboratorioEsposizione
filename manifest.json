@@ -1,16 +1,17 @@
 {
-  "name": "Laboratori di Digitalizzazione A/D – Corso di Tecniche di Ripresa",
-  "short_name": "Lab A/D",
-  "description": "Simulatore interattivo di campionamento, quantizzazione, aliasing temporale e spaziale/moiré con schede didattiche – prof. Fabio Amerio.",
+  "name": "Profondità di Campo (DoF) — Simulatore Fotografico",
+  "short_name": "Simulatore DoF",
+  "description": "Simulatore fotografico interattivo di Profondità di Campo, Distanza Iperfocale e Bokeh — Corso di Fotografia Accademia Albertina 2026",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#4d4d4d",
-  "theme_color": "#00a8e8",
+  "background_color": "#090e1a",
+  "theme_color": "#090e1a",
   "lang": "it",
   "categories": [
     "education",
+    "photography",
     "utilities"
   ],
   "icons": [
