@@ -1,0 +1,3567 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#00a8e8" />
+  <meta name="description" content="Laboratori interattivi di digitalizzazione A/D: campionamento, quantizzazione, aliasing temporale e spaziale/moiré – Corso di Tecniche di Ripresa, prof. Fabio Amerio" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lab A/D" />
+  <title>Laboratori di Digitalizzazione - Corso di Tecniche di Ripresa</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <style>
+    /* =========================================================================
+       VARIABILI E STILI GLOBALI CONDIVISI
+       ========================================================================= */
+    :root {
+      --bg-main: #4d4d4d;
+      --bg-panel: #3f3f3f;
+      --bg-card: #2b2b2b;
+      --bg-viewport: #000000;
+      --text-primary: #ffffff;
+      --text-muted: #d4d4d4;
+      --accent-cyan: #00a8e8;
+      --triangle-gray: #cccccc;
+      --wave-green: #00ff00;
+      --wave-quant: #38bdf8;
+      --wave-alias: #fb923c;
+      --border-subtle: #666666;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(8px, 1.4vh, 14px) 22px clamp(8px, 1.4vh, 16px) 22px;
+      gap: clamp(8px, 1.3vh, 14px);
+      overflow: hidden;
+    }
+
+    body.sheet-active {
+      height: auto;
+      min-height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-install-pwa {
+      background-color: rgba(0, 168, 232, 0.14);
+      color: var(--accent-cyan);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-install-pwa:hover {
+      background-color: var(--accent-cyan);
+      color: #000000;
+    }
+
+    .btn-install-pwa.visible {
+      display: inline-flex;
+    }
+
+    /* =========================================================================
+       BARRA SUPERIORE PERSISTENTE (CREDITI + TORNA AL MENU)
+       ========================================================================= */
+    .app-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-back-menu {
+      background-color: #2f2f2f;
+      color: #ffffff;
+      border: 1px solid #777777;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-back-menu:hover {
+      background-color: #3a3a3a;
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .btn-back-menu.visible {
+      display: inline-flex;
+    }
+
+    .topbar-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    .course-credits {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      letter-spacing: 0.2px;
+    }
+
+    /* =========================================================================
+       GESTIONE SCHERMATE (HOME / AUDIO / SPAZIALE)
+       ========================================================================= */
+    .view-section {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      gap: clamp(8px, 1.3vh, 14px);
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+
+    .view-section.sheet-view.active {
+      flex: none;
+    }
+
+    /* =========================================================================
+       SCHERMATA 1: HOME DI SCELTA
+       ========================================================================= */
+    .home-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(10px, 1.6vh, 20px);
+    }
+
+    .home-container {
+      max-width: 1040px;
+      width: 100%;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vh, 20px);
+    }
+
+    .intro-box {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 6px;
+      padding: clamp(12px, 2vh, 20px) 24px;
+      line-height: 1.52;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .intro-box h1 {
+      font-size: clamp(19px, 2.5vh, 24px);
+      margin-bottom: clamp(6px, 1vh, 10px);
+      color: #ffffff;
+    }
+
+    .intro-box p {
+      font-size: clamp(13px, 1.65vh, 14.5px);
+      color: var(--text-muted);
+      margin-bottom: clamp(6px, 0.9vh, 10px);
+    }
+
+    .intro-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .intro-box ul {
+      margin: clamp(6px, 0.9vh, 10px) 0 clamp(8px, 1vh, 12px) 20px;
+      color: var(--text-muted);
+      font-size: clamp(13px, 1.65vh, 14.5px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(4px, 0.6vh, 6px);
+    }
+
+    .intro-box strong {
+      color: #ffffff;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(14px, 2vw, 22px);
+    }
+
+    .choice-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: clamp(14px, 2vh, 22px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(10px, 1.6vh, 16px);
+      transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .choice-card:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 168, 232, 0.15);
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: rgba(0, 168, 232, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 168, 232, 0.4);
+      margin-bottom: clamp(6px, 1vh, 10px);
+    }
+
+    .choice-card h2 {
+      font-size: clamp(16px, 2.05vh, 19px);
+      margin-bottom: clamp(6px, 0.9vh, 10px);
+      color: #ffffff;
+    }
+
+    .choice-card p {
+      font-size: clamp(12.5px, 1.6vh, 14px);
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+
+    .btn-enter {
+      width: 100%;
+      padding: 12px 16px;
+      background-color: var(--accent-cyan);
+      color: #000000;
+      border: none;
+      border-radius: 4px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-enter:hover {
+      background-color: #29bdf5;
+    }
+
+    .footer-credits {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 12px;
+    }
+
+    /* =========================================================================
+       STILI COMUNI DEI SIMULATORI
+       ========================================================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 20px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .viewport-wrapper,
+    .oscilloscope-wrapper {
+      position: relative;
+      background-color: var(--bg-viewport);
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      height: 100%;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .oscilloscope-wrapper {
+      border-radius: 4px;
+    }
+
+    .sim-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      flex: 1;
+    }
+
+    .scope-legend {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid #2b2b2b;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 11px;
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e5e5e5;
+    }
+
+    .legend-line {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-line.dashed {
+      background: repeating-linear-gradient(
+        to right,
+        var(--wave-alias) 0px,
+        var(--wave-alias) 4px,
+        transparent 4px,
+        transparent 7px
+      );
+    }
+
+    .aliasing-badge {
+      position: absolute;
+      top: 42px;
+      right: 14px;
+      background: rgba(251, 146, 60, 0.18);
+      border: 1px solid var(--wave-alias);
+      color: #fdba74;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      pointer-events: none;
+      display: none;
+    }
+
+    .aliasing-badge.visible {
+      display: block;
+    }
+
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1vh, 11px);
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .white-select {
+      width: 100%;
+      background-color: #ffffff;
+      color: #111111;
+      border: 1px solid #cccccc;
+      border-radius: 4px;
+      padding: clamp(6px, 0.9vh, 9px) 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .white-select:focus {
+      box-shadow: 0 0 0 2px var(--accent-cyan);
+    }
+
+    .field-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 4px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-audio {
+      background-color: #2f2f2f;
+      color: #ffffff;
+      border: 1px solid #777777;
+    }
+
+    .btn-audio.active {
+      background-color: #00a8e8;
+      color: #000000;
+      border-color: #3ec4f7;
+    }
+
+    .btn-toggle {
+      background-color: #363636;
+      color: #ffffff;
+      border: 1px solid #666666;
+    }
+
+    .btn-toggle.on {
+      border-color: var(--wave-alias);
+      background-color: rgba(251, 146, 60, 0.16);
+      color: #fed7aa;
+    }
+
+    .btn-toggle.olpf-on {
+      border-color: #34d399;
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #a7f3d0;
+    }
+
+    .btn-toggle.cyan-on {
+      border-color: var(--accent-cyan);
+      background-color: rgba(0, 168, 232, 0.18);
+      color: #bae6fd;
+    }
+
+    .segmented-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .segmented-group.four-cols {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .seg-btn {
+      background-color: #2f2f2f;
+      color: #d4d4d4;
+      border: 1px solid #666666;
+      border-radius: 4px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      background-color: var(--accent-cyan);
+      color: #000000;
+      border-color: #3ec4f7;
+    }
+
+    .sub-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid #5c5c5c;
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .sub-row strong {
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-range {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    /* Barra inferiore logaritmica */
+    .frequency-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .freq-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .freq-scale-hints {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .freq-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .freq-value-badge {
+      background: #2f2f2f;
+      border: 1px solid #707070;
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .freq-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: #ffffff;
+    }
+
+    .custom-slider-container {
+      position: relative;
+      width: 100%;
+      height: 38px;
+      display: flex;
+      align-items: flex-start;
+      padding-top: 4px;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      outline: none;
+    }
+
+    .custom-slider-container:focus-visible .slider-track {
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .slider-track {
+      width: 100%;
+      height: 6px;
+      background-color: var(--accent-cyan);
+      border-radius: 2px;
+    }
+
+    .slider-triangle-thumb {
+      position: absolute;
+      top: 13px;
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-bottom: 19px solid var(--triangle-gray);
+      transform: translateX(-50%);
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+
+    /* =========================================================================
+       RESPONSIVE
+       ========================================================================= */
+    @media (max-width: 960px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-column {
+        overflow-y: visible;
+        padding-right: 0;
+      }
+
+      .oscilloscope-wrapper {
+        min-height: 340px;
+      }
+
+      .viewport-wrapper {
+        min-height: 460px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+
+      .choices-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  
+    /* =========================================================================
+       STILI ISOLATI PER LE SCHEDE DIDATTICHE (.sheet-view)
+       ========================================================================= */
+    .sheet-view {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      border-radius: 6px;
+      padding: 24px 12px 36px;
+      line-height: 1.625;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    @media (min-width: 640px) {
+      .sheet-view {
+        padding: 24px;
+      }
+    }
+
+    .sheet-view h1, .sheet-view h2, .sheet-view h3, .sheet-view h4 {
+      margin: 0;
+      padding: 0;
+    }
+
+    .sheet-view p {
+      margin-top: 0;
+    }
+
+    .sheet-view ul, .sheet-view ol {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+
+    .sheet-view code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.875em;
+      background-color: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    .sheet-view button {
+      font-family: inherit;
+      border: none;
+    }
+
+    /* Layout & Spacing */
+    .sheet-view .max-w-4xl { max-width: 56rem; }
+    .sheet-view .mx-auto { margin-left: auto; margin-right: auto; }
+    .sheet-view .w-7 { width: 1.75rem; }
+    .sheet-view .h-7 { height: 1.75rem; }
+    .sheet-view .block { display: block; }
+    .sheet-view .flex { display: flex; }
+    .sheet-view .inline-flex { display: inline-flex; }
+    .sheet-view .grid { display: grid; }
+    .sheet-view .hidden { display: none; }
+    .sheet-view .flex-wrap { flex-wrap: wrap; }
+    .sheet-view .items-center { align-items: center; }
+    .sheet-view .justify-between { justify-content: space-between; }
+    .sheet-view .justify-center { justify-content: center; }
+    .sheet-view .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .sheet-view .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sheet-view .col-span-2 { grid-column: span 2 / span 2; }
+
+    .sheet-view .gap-2 { gap: 0.5rem; }
+    .sheet-view .gap-2\.5 { gap: 0.625rem; }
+    .sheet-view .gap-3 { gap: 0.75rem; }
+    .sheet-view .gap-4 { gap: 1rem; }
+
+    .sheet-view .p-2 { padding: 0.5rem; }
+    .sheet-view .p-3 { padding: 0.75rem; }
+    .sheet-view .p-4 { padding: 1rem; }
+    .sheet-view .p-6 { padding: 1.5rem; }
+    .sheet-view .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .sheet-view .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .sheet-view .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .sheet-view .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .sheet-view .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .sheet-view .pb-6 { padding-bottom: 1.5rem; }
+    .sheet-view .pt-3 { padding-top: 0.75rem; }
+    .sheet-view .pl-5 { padding-left: 1.25rem; }
+    .sheet-view .pl-6 { padding-left: 1.5rem; }
+
+    .sheet-view .mt-1 { margin-top: 0.25rem; }
+    .sheet-view .mt-2 { margin-top: 0.5rem; }
+    .sheet-view .mt-3 { margin-top: 0.75rem; }
+    .sheet-view .mt-4 { margin-top: 1rem; }
+    .sheet-view .mb-0\.5 { margin-bottom: 0.125rem; }
+    .sheet-view .mb-1 { margin-bottom: 0.25rem; }
+    .sheet-view .mb-2 { margin-bottom: 0.5rem; }
+    .sheet-view .mb-3 { margin-bottom: 0.75rem; }
+    .sheet-view .mb-4 { margin-bottom: 1rem; }
+    .sheet-view .mb-5 { margin-bottom: 1.25rem; }
+    .sheet-view .mb-6 { margin-bottom: 1.5rem; }
+    .sheet-view .mb-8 { margin-bottom: 2rem; }
+    .sheet-view .mb-9 { margin-bottom: 2.25rem; }
+
+    .sheet-view .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .sheet-view .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .sheet-view .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .sheet-view .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+
+    /* Typography */
+    .sheet-view .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .sheet-view .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .sheet-view .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .sheet-view .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .sheet-view .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .sheet-view .font-medium { font-weight: 500; }
+    .sheet-view .font-semibold { font-weight: 600; }
+    .sheet-view .font-bold { font-weight: 700; }
+    .sheet-view .uppercase { text-transform: uppercase; }
+    .sheet-view .text-center { text-align: center; }
+    .sheet-view .tracking-tight { letter-spacing: -0.025em; }
+    .sheet-view .tracking-wider { letter-spacing: 0.05em; }
+    .sheet-view .leading-relaxed { line-height: 1.625; }
+
+    /* Lists */
+    .sheet-view .list-disc { list-style-type: disc; }
+    .sheet-view .list-decimal { list-style-type: decimal; }
+    .sheet-view .list-circle { list-style-type: circle; }
+
+    /* Colors */
+    .sheet-view .bg-white { background-color: #ffffff; }
+    .sheet-view .bg-slate-50 { background-color: #f8fafc; }
+    .sheet-view .bg-slate-50\/80 { background-color: rgba(248, 250, 252, 0.8); }
+    .sheet-view .bg-slate-100 { background-color: #f1f5f9; }
+    .sheet-view .bg-slate-900 { background-color: #0f172a; }
+    .sheet-view .bg-sky-600 { background-color: #0284c7; }
+    .sheet-view .bg-sky-50\/70 { background-color: rgba(240, 249, 255, 0.7); }
+    .sheet-view .bg-sky-50\/80 { background-color: rgba(240, 249, 255, 0.8); }
+    .sheet-view .bg-emerald-50 { background-color: #ecfdf5; }
+    .sheet-view .bg-emerald-50\/40 { background-color: rgba(236, 253, 245, 0.4); }
+    .sheet-view .bg-emerald-50\/50 { background-color: rgba(236, 253, 245, 0.5); }
+    .sheet-view .bg-emerald-50\/70 { background-color: rgba(236, 253, 245, 0.7); }
+    .sheet-view .bg-emerald-50\/80 { background-color: rgba(236, 253, 245, 0.8); }
+    .sheet-view .bg-orange-50\/40 { background-color: rgba(255, 247, 237, 0.4); }
+    .sheet-view .bg-orange-50\/70 { background-color: rgba(255, 247, 237, 0.7); }
+    .sheet-view .bg-orange-50\/80 { background-color: rgba(255, 247, 237, 0.8); }
+    .sheet-view .bg-red-50 { background-color: #fef2f2; }
+
+    .sheet-view .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .sheet-view .hover\:bg-sky-700:hover { background-color: #0369a1; }
+
+    .sheet-view .text-white { color: #ffffff; }
+    .sheet-view .text-slate-100 { color: #f1f5f9; }
+    .sheet-view .text-slate-200 { color: #e2e8f0; }
+    .sheet-view .text-slate-500 { color: #64748b; }
+    .sheet-view .text-slate-600 { color: #475569; }
+    .sheet-view .text-slate-700 { color: #334155; }
+    .sheet-view .text-slate-800 { color: #1e293b; }
+    .sheet-view .text-slate-900 { color: #0f172a; }
+    .sheet-view .text-sky-700 { color: #0369a1; }
+    .sheet-view .text-sky-900 { color: #0c4a6e; }
+    .sheet-view .text-sky-950 { color: #082f49; }
+    .sheet-view .text-sky-950\/90 { color: rgba(8, 47, 73, 0.9); }
+    .sheet-view .text-emerald-900 { color: #064e3b; }
+    .sheet-view .text-emerald-950 { color: #022c22; }
+    .sheet-view .text-emerald-950\/90 { color: rgba(2, 44, 34, 0.9); }
+    .sheet-view .text-orange-900 { color: #7c2d12; }
+    .sheet-view .text-orange-950 { color: #431407; }
+    .sheet-view .text-orange-950\/90 { color: rgba(67, 20, 7, 0.9); }
+    .sheet-view .text-red-900 { color: #7f1d1d; }
+
+    /* Borders & Radius & Shadows */
+    .sheet-view .border { border-width: 1px; border-style: solid; }
+    .sheet-view .border-t { border-top-width: 1px; border-top-style: solid; }
+    .sheet-view .border-b-2 { border-bottom-width: 2px; border-bottom-style: solid; }
+    .sheet-view .border-slate-200 { border-color: #e2e8f0; }
+    .sheet-view .border-slate-300 { border-color: #cbd5e1; }
+    .sheet-view .border-slate-900 { border-color: #0f172a; }
+    .sheet-view .border-sky-200 { border-color: #bae6fd; }
+    .sheet-view .border-emerald-200 { border-color: #a7f3d0; }
+    .sheet-view .border-emerald-300 { border-color: #6ee7b7; }
+    .sheet-view .border-orange-200 { border-color: #fed7aa; }
+    .sheet-view .border-red-300 { border-color: #fca5a5; }
+
+    .sheet-view .rounded-lg { border-radius: 0.5rem; }
+    .sheet-view .rounded-xl { border-radius: 0.75rem; }
+    .sheet-view .rounded-2xl { border-radius: 1rem; }
+
+    .sheet-view .shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+    .sheet-view .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+    .sheet-view .shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+
+    .sheet-view .cursor-pointer { cursor: pointer; }
+    .sheet-view .transition { transition: all 0.15s ease; }
+    .sheet-view .break-inside-avoid { break-inside: avoid; }
+
+    @media (min-width: 640px) {
+      .sheet-view .sm\:col-span-1 { grid-column: span 1 / span 1; }
+      .sheet-view .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sheet-view .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .sheet-view .sm\:p-5 { padding: 1.25rem; }
+      .sheet-view .sm\:p-10 { padding: 2.5rem; }
+      .sheet-view .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sheet-view .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sheet-view .sm\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    }
+
+    @media (min-width: 768px) {
+      .sheet-view .md\:p-12 { padding: 3rem; }
+    }
+
+    /* Pulsanti per le schede didattiche sotto le due schede nella Home */
+    .choice-column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.6vh, 16px);
+    }
+
+    .choice-column .choice-card {
+      flex: 1;
+    }
+
+    .sheet-btn-container {
+      display: flex;
+      width: 100%;
+    }
+
+    .btn-sheet-home {
+      width: 100%;
+      padding: clamp(9px, 1.3vh, 12px) 18px;
+      background-color: var(--bg-card);
+      color: #ffffff;
+      border: 1.5px solid var(--accent-cyan);
+      border-radius: 4px;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-sheet-home:hover {
+      background-color: var(--accent-cyan);
+      color: #000000;
+      transform: translateY(-1px);
+    }
+
+    /* Regole di stampa A4 pulite quando si stampa una Scheda Didattica */
+    @page {
+      size: A4;
+      margin: 18mm 16mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .app-topbar,
+      .print\:hidden {
+        display: none !important;
+      }
+      .view-section {
+        display: none !important;
+      }
+      .view-section.active {
+        display: block !important;
+      }
+      .sheet-view {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+      }
+      .sheet-view .print-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .sheet-view .break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- BARRA SUPERIORE COMUNE A TUTTE LE SCHERMATE -->
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <button id="backToMenuBtn" class="btn-back-menu" type="button">
+        &larr; Torna al menu
+      </button>
+      <span id="topbarTitle" class="topbar-title">
+        Simulatore A/D – Campionamento e Quantizzazione
+      </span>
+    </div>
+    <div class="topbar-right">
+      <button id="installPwaBtn" class="btn-install-pwa" type="button" title="Installa l'applicazione sul dispositivo">
+        Installa App
+      </button>
+      <span class="course-credits">Corso di Tecniche di Ripresa - prof. Fabio Amerio</span>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       SCHERMATA 1: MENU DI SCELTA INIZIALE
+       ========================================================================= -->
+  <section id="viewHome" class="view-section active" aria-label="Menu di scelta del simulatore">
+    <div class="home-wrapper">
+      <div class="home-container">
+        <article class="intro-box">
+          <h1>Dal Segnale Continuo al Segnale Digitale</h1>
+          <p>
+            La <strong>digitalizzazione</strong> (conversione analogico-digitale) trasforma una grandezza fisica continua — come un'onda sonora, una tensione elettrica o la luce proiettata su un sensore — in una sequenza di valori numerici discreti.
+          </p>
+          <ul>
+            <li>
+              <strong>Campionamento:</strong> misura il segnale a intervalli regolari nel <em>tempo</em> (frequenza di campionamento in Hz) o nello <em>spazio</em> (griglia di fotositi del sensore in pixel). Al di sotto del limite di Nyquist compaiono artefatti di <strong>aliasing</strong> ed <strong>effetto moiré</strong>.
+            </li>
+            <li>
+              <strong>Quantizzazione:</strong> assegna a ciascun campione un livello numerico finito in base alla <em>profondità in bit</em>, convertendo l'ampiezza continua (Volt, mV, IRE) in codice binario.
+            </li>
+          </ul>
+          <p>Scegli l'ambito su cui esercitarti:</p>
+        </article>
+
+        <div class="choices-grid">
+          <div class="choice-column">
+            <article class="choice-card">
+              <div>
+                <span class="card-badge">Dominio Temporale (1D)</span>
+                <h2>Digitalizzare una Frequenza Sonora / Segnale Elettrico</h2>
+                <p>
+                  Analizza il campionamento nel tempo (Hz) e la quantizzazione in ampiezza (bit) di un'onda sinusoidale continua espressa in Volt. Include oscilloscopio temporale, ascolto audio comparato (analogico vs digitale) ed evidenziazione dell'aliasing.
+                </p>
+              </div>
+              <button id="openAudioBtn" class="btn-enter" type="button">
+                Apri Simulatore Segnale Temporale
+              </button>
+            </article>
+            <div class="sheet-btn-container">
+              <button id="openSheetAudioBtn" class="btn-sheet-home" type="button">
+                Scheda di approfondimento:<br />dal segnale analogico al dato digitale
+              </button>
+            </div>
+          </div>
+
+          <div class="choice-column">
+            <article class="choice-card">
+              <div>
+                <span class="card-badge">Dominio Spaziale (2D) + Video</span>
+                <h2>Digitalizzare un'Immagine / Segnale Video</h2>
+                <p>
+                  Osserva il campionamento spaziale di trame ottiche su sensore Monocromatico o Bayer RGGB, l'effetto del filtro ottico passa-basso (OLPF) contro il moiré cromatico e la rappresentazione della riga video (scanline) in mV, IRE, 8 bit e 10 bit.
+                </p>
+              </div>
+              <button id="openSpatialBtn" class="btn-enter" type="button">
+                Apri Simulatore Immagine e Video
+              </button>
+            </article>
+            <div class="sheet-btn-container">
+              <button id="openSheetSpatialBtn" class="btn-sheet-home" type="button">
+                Scheda di approfondimento:<br />digitalizzare un'immagine / segnale video
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer-credits">
+        Corso di Tecniche di Ripresa - prof. Fabio Amerio
+      </footer>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SCHERMATA 2: SIMULATORE SEGNALE TEMPORALE (AUDIO / ELETTRICO 1D)
+       ========================================================================= -->
+  <section id="viewAudio" class="view-section" aria-label="Simulatore Onda Sinusoidale">
+    <main class="main-grid">
+      <section class="oscilloscope-wrapper" aria-label="Rappresentazione grafica dell'onda">
+        <canvas id="a_oscilloscopeCanvas" class="sim-canvas"></canvas>
+
+        <div class="scope-legend" aria-hidden="true">
+          <div class="legend-item">
+            <span class="legend-line" style="background: var(--wave-green);"></span>
+            <span>Onda continua</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-line" style="background: var(--wave-quant);"></span>
+            <span>Quantizzata / Campioni</span>
+          </div>
+          <div class="legend-item" id="a_legendAliasingItem">
+            <span class="legend-line dashed"></span>
+            <span>Aliasing</span>
+          </div>
+        </div>
+
+        <div id="a_aliasingBadge" class="aliasing-badge">
+          ALIASING ATTIVO (f &gt; fs/2): freq. apparente <span id="a_aliasFreqText">0</span> Hz
+        </div>
+      </section>
+
+      <aside class="controls-column">
+        <div class="field-group">
+          <select id="a_sampleRateSelect" class="white-select" aria-label="Frequenza di campionamento">
+            <option value="48000">48000 Hz</option>
+            <option value="44100" selected>44100 Hz</option>
+            <option value="22050">22050 Hz</option>
+            <option value="16000">16000 Hz</option>
+            <option value="11025">11025 Hz</option>
+            <option value="8000">8000 Hz</option>
+            <option value="4000">4000 Hz</option>
+            <option value="2000">2000 Hz</option>
+            <option value="1000">1000 Hz</option>
+            <option value="500">500 Hz</option>
+            <option value="200">200 Hz</option>
+            <option value="100">100 Hz</option>
+          </select>
+          <label for="a_sampleRateSelect" class="field-label">Frequenza di campionamento</label>
+        </div>
+
+        <div class="field-group">
+          <select id="a_bitDepthSelect" class="white-select" aria-label="Profondità di quantizzazione">
+            <option value="24">24 bit</option>
+            <option value="16" selected>16 bit</option>
+            <option value="12">12 bit</option>
+            <option value="8">8 bit</option>
+            <option value="6">6 bit</option>
+            <option value="4">4 bit</option>
+            <option value="3">3 bit</option>
+            <option value="2">2 bit</option>
+            <option value="1">1 bit</option>
+          </select>
+          <label for="a_bitDepthSelect" class="field-label">Profondità di quantizzazione</label>
+        </div>
+
+        <button id="a_audioToggleBtn" class="btn btn-audio" type="button">
+          Attiva Audio
+        </button>
+
+        <div class="segmented-group" role="group" aria-label="Modalità di ascolto">
+          <button id="a_modeAnalogBtn" class="seg-btn" type="button">Ascolta Analogico</button>
+          <button id="a_modeDigitalBtn" class="seg-btn active" type="button">Ascolta Digitale</button>
+        </div>
+
+        <button id="a_aliasingToggleBtn" class="btn btn-toggle on" type="button">
+          Visualizza Aliasing: ON
+        </button>
+
+        <div class="sub-panel">
+          <div class="sub-row">
+            <span>Finestra temporale fissa</span>
+            <strong id="a_timeWindowLabel">65,0 ms</strong>
+          </div>
+          <div class="segmented-group four-cols" role="group" aria-label="Finestra temporale fissa">
+            <button class="seg-btn a-time-preset-btn active" data-ms="65" type="button">65 ms</button>
+            <button class="seg-btn a-time-preset-btn" data-ms="20" type="button">20 ms</button>
+            <button class="seg-btn a-time-preset-btn" data-ms="5" type="button">5 ms</button>
+            <button class="seg-btn a-time-preset-btn" data-ms="1" type="button">1 ms</button>
+          </div>
+          <div class="sub-row">
+            <span>Volume Master</span>
+            <strong id="a_volumeLabel">50%</strong>
+          </div>
+          <input
+            id="a_volumeSlider"
+            class="mini-range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="50"
+            aria-label="Volume Master"
+          />
+        </div>
+
+        <div class="sub-panel">
+          <div class="sub-row">
+            <span>Frequenza segnale (f)</span>
+            <strong id="a_infoFreq">40,0 Hz</strong>
+          </div>
+          <div class="sub-row">
+            <span>Freq. Nyquist (fs/2)</span>
+            <strong id="a_infoNyquist">22.050 Hz</strong>
+          </div>
+          <div class="sub-row">
+            <span>Livelli quantizzazione</span>
+            <strong id="a_infoLevels">65.536</strong>
+          </div>
+          <div class="sub-row">
+            <span>Frequenza aliasing</span>
+            <strong id="a_infoAlias">Nessuno</strong>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="frequency-footer">
+      <div class="freq-header">
+        <div class="freq-scale-hints">
+          <span>Scala logaritmica: 20 Hz – 20.000 Hz</span>
+        </div>
+        <div class="freq-title-wrap">
+          <span id="a_freqValueBadge" class="freq-value-badge" title="Frequenza corrente">40,0 Hz</span>
+          <span class="freq-title">Frequenza in Hz</span>
+        </div>
+      </div>
+
+      <div
+        id="a_freqSlider"
+        class="custom-slider-container"
+        role="slider"
+        tabindex="0"
+        aria-label="Frequenza in Hz"
+        aria-valuemin="20"
+        aria-valuemax="20000"
+        aria-valuenow="40"
+      >
+        <div class="slider-track"></div>
+        <div id="a_freqThumb" class="slider-triangle-thumb"></div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================================
+       SCHERMATA 3: SIMULATORE ALIASING SPAZIALE E MOIRÉ (IMMAGINE / VIDEO 2D)
+       ========================================================================= -->
+  <section id="viewSpatial" class="view-section" aria-label="Simulatore Aliasing Spaziale e Moiré">
+    <main class="main-grid">
+      <section class="viewport-wrapper" aria-label="Simulazione ottica e campionamento spaziale del sensore">
+        <canvas id="s_spatialCanvas" class="sim-canvas"></canvas>
+
+        <div class="scope-legend" aria-hidden="true">
+          <div class="legend-item">
+            <span class="legend-line" style="background: var(--wave-green);"></span>
+            <span>Luce continua (Scanline)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-line" style="background: var(--wave-quant);"></span>
+            <span>Pixel campionati</span>
+          </div>
+          <div class="legend-item" id="s_legendAliasingItem">
+            <span class="legend-line dashed"></span>
+            <span>Aliasing / Moiré</span>
+          </div>
+        </div>
+
+        <div id="s_aliasingBadge" class="aliasing-badge">
+          ALIASING SPAZIALE ATTIVO (f &gt; N/2): freq. apparente <span id="s_aliasFreqText">0</span> cicli
+        </div>
+      </section>
+
+      <aside class="controls-column">
+        <div class="field-group">
+          <select id="s_resolutionSelect" class="white-select" aria-label="Risoluzione del sensore">
+            <option value="24">24 × 24 px (Molto bassa)</option>
+            <option value="32">32 × 32 px (Bassa)</option>
+            <option value="48">48 × 48 px</option>
+            <option value="64" selected>64 × 64 px (Standard demo)</option>
+            <option value="96">96 × 96 px</option>
+            <option value="128">128 × 128 px</option>
+            <option value="192">192 × 192 px</option>
+            <option value="256">256 × 256 px (Alta)</option>
+          </select>
+          <label for="s_resolutionSelect" class="field-label">Risoluzione sensore (campionamento spaziale)</label>
+        </div>
+
+        <div class="field-group">
+          <select id="s_sensorTypeSelect" class="white-select" aria-label="Tipo di sensore">
+            <option value="mono" selected>Sensore Monocromatico (Luminanza)</option>
+            <option value="bayer">Sensore Bayer RGGB (Moiré cromatico)</option>
+          </select>
+          <label for="s_sensorTypeSelect" class="field-label">Architettura del sensore</label>
+        </div>
+
+        <div class="field-group">
+          <select id="s_videoScaleSelect" class="white-select" aria-label="Scala oscilloscopio segnale video">
+            <option value="mv" selected>0 – 700 mV (Video Analogico)</option>
+            <option value="ire">0 – 100 IRE (Waveform Monitor)</option>
+            <option value="8bit">16 – 235 (8 bit Legal Range)</option>
+            <option value="10bit">64 – 940 (10 bit Legal Range)</option>
+          </select>
+          <label for="s_videoScaleSelect" class="field-label">Scala oscilloscopio (Segnale video)</label>
+        </div>
+
+        <div class="sub-panel">
+          <div class="sub-row">
+            <span>Soggetto / Trama ottica</span>
+            <strong id="s_patternLabel">Righe</strong>
+          </div>
+          <div class="segmented-group" role="group" aria-label="Tipo di trama ottica">
+            <button class="seg-btn s-pattern-btn active" data-pattern="stripes" type="button">Righe (Tessuto)</button>
+            <button class="seg-btn s-pattern-btn" data-pattern="grid" type="button">Griglia (Quadretti)</button>
+            <button class="seg-btn s-pattern-btn" data-pattern="zoneplate" type="button">Zone Plate</button>
+            <button class="seg-btn s-pattern-btn" data-pattern="siemens" type="button">Stella Siemens</button>
+          </div>
+
+          <div class="sub-row" style="margin-top: 2px;">
+            <span>Profilo ottico della trama</span>
+          </div>
+          <div class="segmented-group" role="group" aria-label="Profilo della trama">
+            <button id="s_profileSineBtn" class="seg-btn active" type="button">Sinusoide morbida</button>
+            <button id="s_profileSquareBtn" class="seg-btn" type="button">Bordi netti</button>
+          </div>
+        </div>
+
+        <button id="s_olpfToggleBtn" class="btn btn-toggle" type="button">
+          Filtro OLPF (Anti-Aliasing): OFF
+        </button>
+
+        <button id="s_aliasingToggleBtn" class="btn btn-toggle on" type="button">
+          Visualizza Aliasing (1D): ON
+        </button>
+
+        <button id="s_gridToggleBtn" class="btn btn-toggle cyan-on" type="button">
+          Griglia fotositi sensore: AUTO
+        </button>
+
+        <div class="sub-panel">
+          <div class="sub-row">
+            <span>Inclinazione trama</span>
+            <strong id="s_angleLabel">0°</strong>
+          </div>
+          <input
+            id="s_angleSlider"
+            class="mini-range"
+            type="range"
+            min="0"
+            max="45"
+            step="1"
+            value="0"
+            aria-label="Inclinazione trama in gradi"
+          />
+        </div>
+
+        <div class="sub-panel">
+          <div class="sub-row">
+            <span>Frequenza trama (f)</span>
+            <strong id="s_infoFreq">18,0 cicli</strong>
+          </div>
+          <div class="sub-row">
+            <span>Freq. orizzontale (fx)</span>
+            <strong id="s_infoFreqX">18,0 cicli</strong>
+          </div>
+          <div class="sub-row">
+            <span>Limite Nyquist (N/2)</span>
+            <strong id="s_infoNyquist">32,0 cicli</strong>
+          </div>
+          <div class="sub-row">
+            <span>Aliasing sulla riga (fx)</span>
+            <strong id="s_infoAlias">Nessuno</strong>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="frequency-footer">
+      <div class="freq-header">
+        <div class="freq-scale-hints">
+          <span>Scala logaritmica: 4 – 160 cicli sull'inquadratura (dettagli da grossolani a finissimi)</span>
+        </div>
+        <div class="freq-title-wrap">
+          <span id="s_freqValueBadge" class="freq-value-badge">18,0 cicli</span>
+          <span class="freq-title">Frequenza spaziale della trama</span>
+        </div>
+      </div>
+
+      <div
+        id="s_freqSlider"
+        class="custom-slider-container"
+        role="slider"
+        tabindex="0"
+        aria-label="Frequenza spaziale della trama in cicli"
+        aria-valuemin="4"
+        aria-valuemax="160"
+        aria-valuenow="18"
+      >
+        <div class="slider-track"></div>
+        <div id="s_freqThumb" class="slider-triangle-thumb"></div>
+      </div>
+    </footer>
+  </section>
+
+
+  <!-- =========================================================================
+       SCHERMATA 4: SCHEDA DIDATTICA SEGNALE TEMPORALE (AUDIO / 1D)
+       ========================================================================= -->
+  <section id="viewSheetAudio" class="view-section sheet-view" aria-label="Scheda Didattica Dal Segnale Analogico al Dato Digitale">
+<!-- Barra strumenti superiore (nascosta in stampa) -->
+  <div class="max-w-4xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm print:hidden">
+    <div class="text-sm text-slate-600">
+      <span class="font-semibold text-slate-900">Scheda Didattica</span> — Formato pronto per stampa, PDF e Word
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        id="s1_downloadWordBtn"
+        type="button"
+        class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold border border-slate-300 transition cursor-pointer"
+      >
+        Scarica per Word (.doc)
+      </button>
+      <button
+        id="s1_printPdfBtn"
+        type="button"
+        class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+      >
+        Stampa / Salva PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Foglio principale del documento -->
+  <article id="s1_documentContent" class="print-sheet max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-md p-6 sm:p-10 md:p-12 leading-relaxed">
+
+    <!-- Intestazione accademica -->
+    <header class="border-b-2 border-slate-900 pb-6 mb-8">
+      <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-sky-700 mb-2">
+        Corso di Tecniche di Ripresa — Accademia Albertina di Belle Arti di Torino
+      </p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        Dal Segnale Analogico al Dato Digitale
+      </h1>
+      <p class="mt-2 text-sm text-slate-600 font-medium">
+        prof. Fabio Amerio — Scheda di approfondimento ed esercitazione guidata
+      </p>
+      <p class="mt-1 text-sm text-slate-500">
+        Campionamento, quantizzazione, teorema di Nyquist-Shannon e aliasing tra audio e immagine cinematografica.
+      </p>
+    </header>
+
+    <!-- Sezione 1 -->
+    <section class="mb-9">
+      <h2 class="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm">1</span>
+        Struttura e funzionamento dell’applicazione
+      </h2>
+      <p class="text-slate-700 mb-4">
+        L’applicazione simula in tempo reale il processo di <strong>conversione analogico-digitale (ADC — Analog-to-Digital Conversion)</strong> applicato a un segnale audio sinusoidale puro. Sebbene lo strumento generi e visualizzi onde sonore, i principi matematici e percettivi che mette in scena sono identici a quelli che governano la <strong>cattura dell’immagine e del suono sul set cinematografico digitale</strong>.
+      </p>
+      <p class="text-slate-700 mb-4">
+        Nell’interfaccia dell’oscilloscopio convivono visivamente tre livelli di lettura sovrapposti:
+      </p>
+
+      <div class="grid grid-cols-1 gap-3 mb-4">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 break-inside-avoid">
+          <div class="font-semibold text-emerald-900 mb-1">1. La linea verde continua — Il segnale analogico</div>
+          <p class="text-sm text-emerald-950/90">
+            Rappresenta il fenomeno fisico reale prima della digitalizzazione: ad esempio la variazione continua di pressione acustica davanti al microfono oppure la variazione continua di intensità luminosa che attraversa l’obiettivo. L’asse verticale misura l’ampiezza del segnale (<em>Suono [V]</em>, con picchi a &plusmn;1,25 V), mentre l’asse orizzontale misura il tempo (<em>Tempo [ms]</em>).
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-4 break-inside-avoid">
+          <div class="font-semibold text-sky-900 mb-1">2. I punti e la curva azzurra a gradini — La traduzione digitale</div>
+          <p class="text-sm text-sky-950/90">
+            Rappresentano ciò che il registratore audio o il sensore della macchina da presa riescono effettivamente a memorizzare dopo aver discretizzato il segnale nel tempo (<strong>campionamento</strong>) e nell’ampiezza (<strong>quantizzazione</strong>).
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-orange-200 bg-orange-50/70 p-4 break-inside-avoid">
+          <div class="font-semibold text-orange-900 mb-1">3. La curva arancione tratteggiata — L’aliasing</div>
+          <p class="text-sm text-orange-950/90">
+            Rappresenta l’errore di ricostruzione che nasce quando la frequenza di campionamento è troppo bassa rispetto alla velocità di variazione del segnale originale.
+          </p>
+        </div>
+      </div>
+
+      <p class="text-slate-700">
+        Nella parte inferiore, lo slider <strong>Frequenza in Hz</strong> (con scala logaritmica da 20 Hz a 20.000 Hz, l’intero spettro udibile umano) permette di variare la frequenza dell’onda originale. Nel pannello di destra è possibile impostare i due parametri cardine della digitalizzazione (<strong>Frequenza di campionamento</strong> e <strong>Profondità di quantizzazione</strong>), scegliere la finestra temporale fissa dell’oscilloscopio e alternare l’ascolto tra <strong>Ascolta Analogico</strong> (il segnale puro) e <strong>Ascolta Digitale</strong> (il segnale trasformato dai parametri scelti).
+      </p>
+    </section>
+
+    <!-- Sezione 2 -->
+    <section class="mb-9">
+      <h2 class="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm">2</span>
+        Il problema della digitalizzazione: audio e video a confronto
+      </h2>
+      <p class="text-slate-700 mb-4">
+        Nel mondo fisico, ogni grandezza è <strong>continua</strong>: tra un istante di tempo e il successivo esistono infiniti istanti intermedi, così come tra un livello di luminosità (o di pressione sonora) e il successivo esistono infinite sfumature. Un supporto analogico — come il nastro magnetico per la registrazione del suono o la pellicola fotografica — registra il fenomeno in modo continuo (o quasi continuo a livello molecolare/granulare).
+      </p>
+      <p class="text-slate-700 mb-6">
+        Un sistema digitale, al contrario, dispone di una <strong>memoria finita</strong> e può archiviare soltanto una sequenza finita di numeri interi. Per trasformare una realtà continua in numeri binari è necessario affrontare due approssimazioni distinte: il <strong>campionamento</strong> e la <strong>quantizzazione</strong>.
+      </p>
+
+      <!-- Sottosezione 2A -->
+      <div class="mb-6">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">A. Il campionamento (Discretizzazione nel dominio del tempo e nello spazio)</h3>
+        <p class="text-slate-700 mb-3">
+          Campionare significa misurare il valore del segnale soltanto a intervalli regolari, scartando tutto ciò che accade tra una rilevazione e la successiva. La cadenza di queste misurazioni è la <strong>frequenza di campionamento</strong> (<i>f</i><sub>s</sub>), misurata in Hertz (Hz, cioè campioni al secondo).
+        </p>
+        <ul class="list-disc pl-6 space-y-2 text-slate-700 mb-4">
+          <li>
+            <strong>Nell’audio cinematografico:</strong> in presa diretta si lavora tipicamente a 48.000 Hz (48 kHz), prelevando quarantottomila “fotografie istantanee” dell’onda sonora ogni secondo.
+          </li>
+          <li>
+            <strong>Nella ripresa video/cinematografica:</strong> il campionamento avviene su due dimensioni diverse:
+            <ul class="list-circle pl-6 mt-1 space-y-1 text-slate-600">
+              <li><em>Campionamento temporale:</em> è il <strong>frame rate</strong> (24 fps, 25 fps, 50 fps, ecc.). La macchina da presa campiona il movimento continuo della scena scattando un numero finito di fotogrammi al secondo.</li>
+              <li><em>Campionamento spaziale:</em> corrisponde alla <strong>risoluzione del sensore</strong>, ovvero alla suddivisione dell’area sensibile in una griglia finita di fotositi (pixel). L’immagine ottica continua proiettata dall’obiettivo viene così scomposta in campioni discreti, determinando la capacità di restituire dettagli fini come il tessuto di un abito o la trama di una facciata (alte frequenze).</li>
+            </ul>
+          </li>
+        </ul>
+
+        <p class="text-slate-700 mb-4">
+          In termini di analisi del segnale, le <strong>alte frequenze</strong> rappresentano sempre le variazioni più rapide: nell’audio corrispondono ai suoni più acuti e ai transienti veloci, mentre nell’immagine video corrispondono ai <strong>dettagli più fini</strong> (micro-contrasti, trame fitte, contorni netti) e ai movimenti rapidi.
+        </p>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 mb-4 break-inside-avoid">
+          <h4 class="font-bold text-slate-900 mb-2">Il Teorema di Nyquist-Shannon e l’Aliasing</h4>
+          <p class="text-sm text-slate-700 mb-3">
+            Secondo il teorema del campionamento di Nyquist-Shannon (Nyquist, 1928; Shannon, 1949), per poter ricostruire fedelmente un segnale periodico senza ambiguità è necessario che la frequenza di campionamento sia strettamente maggiore del doppio della frequenza massima contenuta nel segnale:
+          </p>
+          <div class="bg-white border border-slate-200 rounded-lg py-2 px-4 text-center font-semibold text-slate-900 mb-3">
+            <i>f</i><sub>s</sub> &gt; 2 &middot; <i>f</i><sub>max</sub> &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; Soglia di Nyquist: <i>f</i><sub>N</sub> = <i>f</i><sub>s</sub> / 2
+          </div>
+          <p class="text-sm text-slate-700 mb-2">
+            Quando un segnale supera la soglia di Nyquist (<i>f</i><sub>N</sub>), i campioni prelevati risultano troppo radi per seguirne le oscillazioni e finiscono per “agganciare” cicli diversi, creando l’illusione di una frequenza più bassa inesistente nella realtà: questo fenomeno si chiama <strong>aliasing</strong>.
+          </p>
+          <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1">
+            <li><strong>Nell’audio:</strong> un suono molto acuto viene riprodotto come un tono grave o metallico estraneo.</li>
+            <li><strong>Nel cinema (aliasing temporale):</strong> è il celebre <em>effetto ruota di carro</em> (wagon-wheel effect): una ruota a raggi o un’elica che ruotano molto velocemente rispetto ai 24 fps sembrano rallentare, fermarsi o addirittura girare al contrario.</li>
+            <li><strong>Nel cinema (aliasing spaziale):</strong> quando la trama ottica di un soggetto è più fitta della griglia di pixel del sensore, nascono interferenze cromatiche e motivi geometrici falsi chiamati <strong>moiré</strong> (motivo per cui molte cineprese montano un filtro ottico passa-basso, OLPF, davanti al sensore).</li>
+          </ul>
+          <p class="text-sm text-slate-800 mt-3 pt-3 border-t border-slate-200">
+            In sintesi, la <strong>risoluzione dell’immagine</strong> è direttamente determinata dalla <strong>frequenza di campionamento spaziale</strong> del sensore: più è fitta la griglia di campioni (pixel) nell’area sensibile, maggiore è la quantità di dettagli fini che il sistema riesce a registrare fedelmente senza generare aliasing.
+          </p>
+        </div>
+      </div>
+
+      <!-- Sottosezione 2B -->
+      <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-2">B. La quantizzazione (Discretizzazione dell’ampiezza)</h3>
+        <p class="text-slate-700 mb-3">
+          Una volta prelevato il singolo campione, il convertitore deve assegnargli un valore numerico scelto da una scala finita di gradini. Il numero di livelli disponibili dipende dalla <strong>profondità di quantizzazione</strong> (o <em>bit depth</em>, indicata in bit <i>b</i>):
+        </p>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg py-2 px-4 text-center font-semibold text-slate-900 mb-3">
+          <i>L</i> = 2<sup><i>b</i></sup>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs sm:text-sm mb-4 break-inside-avoid">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2"><strong>4 bit</strong><br /><span class="text-slate-600">16 livelli</span></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2"><strong>8 bit</strong><br /><span class="text-slate-600">256 livelli</span></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2"><strong>10 bit</strong><br /><span class="text-slate-600">1.024 livelli</span></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2"><strong>16 bit</strong><br /><span class="text-slate-600">65.536 livelli</span></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 col-span-2 sm:col-span-1"><strong>24 bit</strong><br /><span class="text-slate-600">16,77M livelli</span></div>
+        </div>
+        <p class="text-slate-700 mb-3">
+          La differenza tra il valore analogico reale del campione e il gradino digitale più vicino a cui viene arrotondato si chiama <strong>errore di quantizzazione</strong>.
+        </p>
+        <ul class="list-disc pl-6 space-y-2 text-slate-700">
+          <li>
+            <strong>Nell’audio:</strong> pochi bit producono un arrotondamento grossolano (gradini ampi sulla curva azzurra) che l’orecchio percepisce come un ronzio ruvido e granuloso (<em>rumore di quantizzazione</em> o distorsione). Per questo motivo sul set si registra a 24 bit, garantendo un’enorme gamma dinamica anche per i suoni più deboli.
+          </li>
+          <li>
+            <strong>Nel video:</strong> la profondità di bit determina quante sfumature di luminosità e colore separano il nero puro dal bianco puro (per ciascun canale RGB). Se si riprende a 8 bit (256 livelli per canale) e si interviene in post-produzione (<em>color grading</em>), gli scalini di quantizzazione diventano visibili sotto forma di <strong>color banding</strong> (fasce nette al posto di una sfumatura morbida in un cielo o su una parete illuminata). Passare a 10, 12 o 16 bit RAW equivale ad avere gradini così fitti da risultare indistinguibili dalla continuità analogica.
+          </li>
+        </ul>
+        <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-sm text-slate-800 break-inside-avoid">
+          <strong>Esempio pratico nell’audio:</strong> poiché la massima frequenza udibile dall’orecchio umano è di circa <strong>20.000 Hz (20 kHz)</strong>, in base al teorema di Nyquist-Shannon il campionamento viene effettuato almeno al suo doppio (negli standard digitali si usano <strong>44.100 Hz</strong> o, in ambito cinematografico, <strong>48.000 Hz</strong> per garantire un adeguato margine di sicurezza); allo stesso modo, affinché la quantizzazione sia precisa e aderente alla forma d’onda originale senza introdurre scalini o rumore udibile, è necessario disporre di almeno <strong>16 bit</strong> (65.536 livelli), mentre nelle riprese professionali per la cinematografia la quantizzazione si effettua a <strong>24 bit</strong>.
+        </div>
+      </div>
+    </section>
+
+    <!-- Sezione 3 -->
+    <section class="mb-9">
+      <h2 class="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm">3</span>
+        Esperimenti guidati da svolgere con l’applicazione
+      </h2>
+      <p class="text-slate-700 mb-5">
+        Prima di iniziare gli esperimenti, verifica i valori iniziali: frequenza a <strong>40 Hz</strong>, campionamento a <strong>44100 Hz</strong>, profondità a <strong>16 bit</strong> e finestra temporale fissa a <strong>65 ms</strong>. Clicca su <strong>Attiva Audio</strong> (se usi cuffie o casse, regola il <strong>Volume Master</strong> a un livello confortevole).
+      </p>
+
+      <div class="space-y-4">
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 1: Frequenza del segnale e finestra di osservazione</h3>
+          <p class="text-sm text-slate-600 mb-2"><strong>Impostazioni iniziali:</strong> 44100 Hz, 16 bit, finestra <code>65 ms</code>, modalità <strong>Ascolta Analogico</strong>.</p>
+          <p class="text-sm text-slate-700 mb-2"><strong>Azione:</strong> trascina lentamente lo slider inferiore da 40 Hz verso destra fino a 200 Hz e poi a 440 Hz.</p>
+          <p class="text-sm text-slate-700"><strong>Cosa osservare e ascoltare:</strong> poiché l’asse dei tempi è fisso (65 ms), vedrai i cicli dell’onda verde infittirsi progressivamente sullo schermo mentre il suono diventa più acuto. Prova poi a cliccare sui pulsanti <code>20 ms</code> e <code>5 ms</code> nella sezione <em>Finestra temporale fissa</em>: “zoomando” nel tempo riuscirai di nuovo a distinguere il profilo sinuoso della singola oscillazione, esattamente come in ripresa si riduce il tempo di esposizione (<em>shutter speed</em>) o si usa lo slow-motion per analizzare un movimento rapido.</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 2: La quantizzazione e il “Banding” sonoro</h3>
+          <p class="text-sm text-slate-600 mb-2"><strong>Impostazioni:</strong> frequenza intorno a 220 Hz, campionamento a 44100 Hz, finestra <code>5 ms</code>.</p>
+          <p class="text-sm text-slate-700 mb-2"><strong>Azione:</strong> seleziona <strong>Ascolta Digitale</strong> e riduci progressivamente la <em>Profondità di quantizzazione</em> da <code>16 bit</code> a <code>8 bit</code>, poi <code>4 bit</code>, <code>2 bit</code> e infine <code>1 bit</code>. Alterna di tanto in tanto con <strong>Ascolta Analogico</strong>.</p>
+          <p class="text-sm text-slate-700"><strong>Cosa osservare e ascoltare:</strong> a 16 bit la curva azzurra coincide perfettamente con l’onda verde. A 4 bit (16 livelli) e 2 bit (4 livelli) vedrai chiaramente i gradini orizzontali discostarsi dall’onda continua e sentirai emergere una distorsione ruvida: è l’equivalente acustico del <em>color banding</em> e della posterizzazione nell’immagine digitale. A 1 bit rimangono solo 2 livelli possibili (picco positivo o picco negativo): la sinusoide diventa un’onda quadra e ogni sfumatura intermedia è andata perduta.</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 3: Riduzione del campionamento (perdita di risoluzione temporale)</h3>
+          <p class="text-sm text-slate-600 mb-2"><strong>Impostazioni:</strong> ripristina <code>16 bit</code>, frequenza a circa 440 Hz, finestra <code>5 ms</code>, modalità <strong>Ascolta Digitale</strong>.</p>
+          <p class="text-sm text-slate-700 mb-2"><strong>Azione:</strong> riduci la <em>Frequenza di campionamento</em> da <code>44100 Hz</code> a <code>8000 Hz</code>, poi <code>2000 Hz</code>, quindi <code>1000 Hz</code>.</p>
+          <p class="text-sm text-slate-700"><strong>Cosa osservare e ascoltare:</strong> sull’oscilloscopio compaiono i singoli pallini dei campioni azzurri e la linea “a scaletta” (<em>sample-and-hold</em>). Finché la frequenza di campionamento resta superiore al doppio della frequenza del segnale (<i>f</i><sub>s</sub> &gt; 880 Hz), l’altezza della nota percepita resta corretta (440 Hz), ma al di sotto dei 2000 Hz i gradini temporali introducono armoniche artificiali aspre. Confronta con <strong>Ascolta Analogico</strong> per notare come la timbrica perda naturalezza quando i campioni diventano troppo radi.</p>
+        </div>
+
+        <div class="rounded-xl border border-orange-200 bg-orange-50/40 p-4 sm:p-5 break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 4: Violare il Teorema di Nyquist — Generare e ascoltare l’Aliasing</h3>
+          <p class="text-sm text-slate-600 mb-2"><strong>Impostazioni:</strong> imposta <code>1000 Hz</code> nella casella <em>Frequenza di campionamento</em>, <code>16 bit</code> di quantizzazione, finestra <code>20 ms</code>, <strong>Visualizza Aliasing: ON</strong> e modalità <strong>Ascolta Digitale</strong>. Nota nel pannello telemetria che la <em>Freq. Nyquist (<i>f</i><sub>s</sub>/2)</em> è ora pari a 500 Hz.</p>
+          <p class="text-sm text-slate-700 mb-2"><strong>Azione:</strong> porta lo slider della frequenza a 400 Hz, poi spingilo lentamente oltre la soglia critica: 500 Hz, 600 Hz, 800 Hz e 950 Hz.</p>
+          <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1">
+            <li>Appena superi i 500 Hz compare l’avviso di <strong>ALIASING ATTIVO</strong> e viene tracciata la curva arancione tratteggiata. Nota come tutti i pallini azzurri dei campioni giacciano esattamente sia sull’onda verde reale (veloce) sia sull’onda arancione (lenta): con quei pochi campioni al secondo è impossibile distinguerle.</li>
+            <li>In modalità <strong>Ascolta Digitale</strong>, salendo da 500 Hz verso 950 Hz sentirai paradossalmente il suono <strong>scendere verso il grave</strong> (a 950 Hz reali sentirai una nota di 50 Hz!).</li>
+            <li>Premi <strong>Ascolta Analogico</strong> a 900 Hz o 950 Hz: sentirai subito la vera frequenza acuta che il campionamento a 1000 Hz non ha catturato.</li>
+            <li><em>Parallelismo visivo:</em> hai appena riprodotto in forma sonora esattamente ciò che accade quando riprendi a 24 fps un’elica che accelera e sembra iniziare a girare lentamente al contrario.</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 5: Il caso limite combinato</h3>
+          <p class="text-sm text-slate-600 mb-2"><strong>Impostazioni:</strong> <code>2000 Hz</code> di campionamento e <code>3 bit</code> (o <code>4 bit</code>) di quantizzazione, finestra <code>5 ms</code>.</p>
+          <p class="text-sm text-slate-700 mb-2"><strong>Azione:</strong> esplora con lo slider l’intervallo tra 200 Hz e 1800 Hz alternando <strong>Ascolta Analogico</strong> e <strong>Ascolta Digitale</strong>.</p>
+          <p class="text-sm text-slate-700"><strong>Cosa osservare:</strong> in queste condizioni estreme coesistono contemporaneamente entrambi gli errori della digitalizzazione: l’errore di <em>quantizzazione</em> (che sporca la timbrica con rumore e distorsione) e l’errore di <em>campionamento</em> (che oltre i 1000 Hz falsa l’altezza percepita generando aliasing).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sezione 4 -->
+    <section class="rounded-xl bg-slate-900 text-slate-100 p-6 break-inside-avoid">
+      <h2 class="text-lg font-bold text-white mb-3">4. Domande di verifica</h2>
+      <ol class="list-decimal pl-5 space-y-2 text-sm sm:text-base text-slate-200">
+        <li>Se registriamo un’intervista sul set a 48.000 Hz e 24 bit, qual è la frequenza massima teorica catturabile senza aliasing e quanti livelli di ampiezza distinguono la dinamica del microfono?</li>
+        <li>Perché in post-produzione video un’immagine ripresa a 8 bit mostra facilmente difetti di <em>banding</em> quando si applica una correzione colore intensa, proprio come l’audio a 4 bit nell’Esperimento 2?</li>
+        <li>Qual è la differenza concettuale tra <strong>aliasing temporale</strong> (legato al frame rate e all’otturatore) e <strong>aliasing spaziale</strong> (legato alla risoluzione del sensore), e in che modo l’Esperimento 4 aiuta a comprenderne la causa comune?</li>
+      </ol>
+    </section>
+  </article>
+  </section>
+
+  <!-- =========================================================================
+       SCHERMATA 5: SCHEDA DIDATTICA ALIASING SPAZIALE E MOIRÉ (2D)
+       ========================================================================= -->
+  <section id="viewSheetSpatial" class="view-section sheet-view" aria-label="Scheda Didattica Aliasing Spaziale, Moiré e Risoluzione del Sensore">
+<!-- Barra strumenti superiore per condivisione, stampa PDF ed esportazione Word (nascosta in stampa) -->
+  <div class="max-w-4xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm print:hidden">
+    <div class="text-sm text-slate-600">
+      <span class="font-semibold text-slate-900">Scheda Didattica</span> — Aliasing Spaziale e Moiré (pronta per stampa, PDF e Word)
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        id="s2_downloadWordBtn"
+        type="button"
+        class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold border border-slate-300 transition cursor-pointer"
+      >
+        Scarica per Word (.doc)
+      </button>
+      <button
+        id="s2_printPdfBtn"
+        type="button"
+        class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+      >
+        Stampa / Salva PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenitore messaggi di stato inline (sostituisce alert/confirm) -->
+  <div id="s2_statusToast" class="max-w-4xl mx-auto mb-4 hidden rounded-xl border px-4 py-3 text-sm font-medium print:hidden" role="status" aria-live="polite"></div>
+
+  <!-- Foglio principale del documento impaginato -->
+  <article id="s2_documentContent" class="print-sheet max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-md p-6 sm:p-10 md:p-12 leading-relaxed">
+
+    <!-- Intestazione accademica -->
+    <header class="border-b-2 border-slate-900 pb-6 mb-8">
+      <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-sky-700 mb-2">
+        Corso di Tecniche di Ripresa Cinematografica — Accademia Albertina di Belle Arti di Torino
+      </p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        Aliasing Spaziale, Moiré e Risoluzione del Sensore
+      </h1>
+      <p class="mt-2 text-sm text-slate-600 font-medium">
+        prof. Fabio Amerio — Scheda di approfondimento ed esercitazione guidata
+      </p>
+      <p class="mt-1 text-sm text-slate-500">
+        Campionamento spaziale, limite di Nyquist, matrice Bayer RGGB, filtro OLPF, schermi LED e lettura sul Waveform Monitor.
+      </p>
+    </header>
+
+    <!-- Sezione 1: Struttura e funzionamento dell'applicazione -->
+    <section class="mb-9">
+      <h2 class="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm">1</span>
+        Struttura e funzionamento dell’applicazione
+      </h2>
+      <p class="text-slate-700 mb-4">
+        L’applicazione simula in tempo reale il <strong>campionamento spaziale</strong> operato dal sensore di una cinepresa digitale sull’immagine ottica continua proiettata dall’obiettivo. Mentre il simulatore audio precedente analizzava la discretizzazione nel dominio del <em>tempo</em>, questo strumento trasporta gli stessi principi matematici nel dominio bidimensionale dello <em>spazio</em> (il fotogramma).
+      </p>
+      <p class="text-slate-700 mb-4">
+        L’area grafica principale su sfondo nero è divisa in due fasce integrate:
+      </p>
+
+      <!-- Schede dei due livelli grafici dell'applicazione -->
+      <div class="grid grid-cols-1 gap-4 mb-5">
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">1. Confronto ottico-digitale affiancato (parte superiore)</h3>
+          <ul class="list-disc pl-5 space-y-2 text-sm text-slate-700">
+            <li>
+              <strong>1. Scena Ottica Reale (Analogica Continua):</strong> rappresenta l’immagine fisica continua formata dalle lenti sul piano focale, prima che venga suddivisa in pixel.
+            </li>
+            <li>
+              <strong>2. Sensore Digitale:</strong> mostra ciò che il sensore riesce effettivamente a catturare alla risoluzione scelta (<i>N</i> &times; <i>N</i> fotositi). Qui entrano in gioco due passaggi chiave della ripresa digitale: l’eventuale ricostruzione del colore attraverso la <strong>matrice Bayer RGGB</strong> (<em>demosaicing</em>, cioè il calcolo dei colori mancanti a partire dai singoli fotositi rossi, verdi e blu) e l’inserimento opzionale del <strong>filtro ottico OLPF</strong> (<em>Optical Low-Pass Filter</em>), una lamina posta davanti al sensore che introduce una micro-sfocatura controllata sulla luce <em>prima</em> che venga campionata dai pixel, in modo da prevenire gli artefatti di moiré.
+            </li>
+            <li>
+              La <strong>linea tratteggiata verde</strong> che attraversa orizzontalmente entrambi i riquadri indica la <em>scanline</em> (riga di scansione) analizzata nel grafico sottostante.
+            </li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">2. Oscilloscopio Spaziale 1D (parte inferiore)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-xs sm:text-sm text-emerald-950">
+              <strong class="block text-emerald-900 mb-0.5">Curva verde continua</strong>
+              Profilo reale della luminanza continua lungo la <em>scanline</em>.
+            </div>
+            <div class="rounded-lg border border-sky-200 bg-sky-50/80 p-3 text-xs sm:text-sm text-sky-950">
+              <strong class="block text-sky-900 mb-0.5">Punti e gradini azzurri</strong>
+              Valore discreto letto da ciascun fotosito lungo quella riga di sensore.
+            </div>
+            <div class="rounded-lg border border-orange-200 bg-orange-50/80 p-3 text-xs sm:text-sm text-orange-950">
+              <strong class="block text-orange-900 mb-0.5">Curva arancione tratteggiata</strong>
+              Onda apparente a bassa frequenza generata dall’<strong>aliasing spaziale</strong> quando la trama ottica è troppo fitta.
+            </div>
+          </div>
+          <p class="text-sm text-slate-700">
+            <strong>Assi del grafico:</strong> l’asse orizzontale indica la posizione lungo il sensore (0% – 100%); l’asse verticale sul lato destro riporta i valori reali di un segnale video standard, selezionabili dal menu <strong>Scala oscilloscopio (Segnale video)</strong> tra <code>0 – 700 mV</code> (Video Analogico), <code>0 – 100 IRE</code> (Waveform Monitor), <code>16 – 235</code> (8 bit Legal Range) e <code>64 – 940</code> (10 bit Legal Range).
+          </p>
+        </div>
+      </div>
+
+      <p class="text-slate-700">
+        Nel pannello di destra è possibile impostare la <strong>Risoluzione sensore</strong> (frequenza di campionamento spaziale), scegliere l’<strong>Architettura del sensore</strong> (<strong>Sensore Monocromatico</strong> o <strong>Sensore Bayer RGGB</strong>), selezionare la <strong>Scala oscilloscopio</strong>, cambiare il <strong>Soggetto / Trama ottica</strong> (<em>Righe</em>, <em>Griglia</em>, <em>Zone Plate</em>, <em>Stella Siemens</em>) e il suo <strong>Profilo ottico</strong> (<em>Sinusoide morbida</em> o <em>Bordi netti</em>), attivare il <strong>Filtro OLPF (Anti-Aliasing)</strong>, controllare la <strong>Griglia fotositi sensore</strong> (<code>AUTO / ON / OFF</code>, che sovrappone al riquadro digitale la griglia fisica dei pixel) e regolare l’<strong>Inclinazione trama</strong> da 0° a 45°. In basso, lo slider logaritmico regola la <strong>Frequenza spaziale della trama</strong> da 4 a 160 cicli sull’inquadratura.
+      </p>
+    </section>
+
+    <!-- Sezione 2: Teoria -->
+    <section class="mb-9">
+      <h2 class="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm">2</span>
+        Il campionamento spaziale e il Moiré nella ripresa cinematografica
+      </h2>
+      <p class="text-slate-700 mb-6">
+        Quando un obiettivo proietta una scena sul piano focale, l’immagine ottica è <strong>continua</strong>: i passaggi di luce e i dettagli geometrici esistono senza interruzioni spaziali (fino al limite fisico imposto dalla diffrazione della lente). Il sensore digitale, tuttavia, è costituito da una griglia finita di fotositi (pixel) separati da un passo regolare chiamato <em>pixel pitch</em> (<i>p</i>).
+      </p>
+
+      <!-- 2.A -->
+      <div class="mb-6">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">A. Frequenze spaziali e risoluzione</h3>
+        <p class="text-slate-700 mb-3">
+          In ottica e nell’elaborazione delle immagini, i dettagli di una scena vengono descritti in termini di <strong>frequenza spaziale</strong>, misurata in cicli per millimetro (cicli/mm o coppie di linee lp/mm) oppure, come in questa applicazione, in <strong>cicli per larghezza del fotogramma</strong>:
+        </p>
+        <ul class="list-disc pl-6 space-y-2 text-slate-700 mb-4">
+          <li>
+            <strong>Basse frequenze spaziali:</strong> corrispondono ad aree uniformi, sfumature ampie (un cielo, un muro illuminato morbidamente) e grandi forme geometriche.
+          </li>
+          <li>
+            <strong>Alte frequenze spaziali:</strong> corrispondono ai <strong>dettagli più fini</strong> e alle transizioni rapide di luminanza, come la trama di un tessuto (<em>tweed</em>, spina di pesce, gessato), le persiane di una facciata, i mattoni in campo lungo, le tegole di un tetto visto in lontananza oppure la griglia regolare dei micro-diodi di un moderno <strong>schermo LED (<em>LED wall</em>)</strong> impiegati negli studi televisivi e nei teatri di posa per le <em>Virtual Production</em>.
+          </li>
+        </ul>
+        <p class="text-slate-700">
+          La <strong>risoluzione dell’immagine</strong> è direttamente determinata dalla <strong>frequenza di campionamento spaziale</strong> del sensore (<i>N</i> pixel per lato): maggiore è il numero di campioni spaziali distribuiti sull’inquadratura, più alte sono le frequenze ottiche (e quindi i dettagli fini) che il sistema riesce a registrare fedelmente.
+        </p>
+      </div>
+
+      <!-- 2.B -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5 mb-6 break-inside-avoid">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">B. Il limite di Nyquist spaziale e il Moiré di luminanza</h3>
+        <p class="text-sm sm:text-base text-slate-700 mb-3">
+          Applicando il teorema di Nyquist-Shannon (Nyquist, 1928; Shannon, 1949) allo spazio bidimensionale, una griglia di <i>N</i> pixel lungo un asse può catturare senza ambiguità soltanto trame la cui frequenza spaziale <i>f</i> sia strettamente inferiore alla <strong>soglia di Nyquist</strong>:
+        </p>
+        <div class="bg-white border border-slate-200 rounded-lg py-2.5 px-4 text-center font-semibold text-slate-900 mb-3">
+          <i>f</i> &lt; <i>f</i><sub>N</sub> = <i>N</i> / 2
+        </div>
+        <p class="text-sm sm:text-base text-slate-700">
+          In altre parole, per distinguere chiaramente una coppia di righe (una bianca e una nera, ossia 1 ciclo completo), occorrono almeno 2 pixel. Quando una trama ottica supera la soglia <i>N</i>/2, i fotositi campionano cicli diversi saltando interi periodi intermedi e ricostruiscono <strong>falsi motivi geometrici a bassa frequenza</strong> inesistenti nel soggetto reale: questo artefatto prende il nome di <strong>moiré</strong> (aliasing spaziale).
+        </p>
+      </div>
+
+      <!-- 2.C -->
+      <div class="mb-6">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">C. Il Moiré cromatico e la Matrice Bayer (RGGB)</h3>
+        <p class="text-slate-700 mb-3">
+          La quasi totalità delle cineprese digitali (salvo rari modelli monocromatici) utilizza un singolo sensore ricoperto da un mosaico di microfiltri colorati, quasi sempre secondo lo schema <strong>Bayer RGGB</strong>: ogni blocco 2 &times; 2 contiene 2 fotositi verdi (G), 1 rosso (R) e 1 blu (B).
+        </p>
+        <p class="text-slate-700 mb-2">Ciò comporta una conseguenza decisiva sul set:</p>
+        <ul class="list-disc pl-6 space-y-2 text-slate-700">
+          <li>
+            La densità di campionamento per il canale verde è pari alla metà dei fotositi totali, mentre per i canali rosso e blu scende a <strong>un quarto</strong> (un fotosito rosso o blu ogni due pixel in orizzontale e verticale).
+          </li>
+          <li>
+            Poiché i canali R, G e B campionano la stessa trama sottile in posizioni leggermente sfalsate e con una soglia di Nyquist più bassa per rosso e blu, l’algoritmo di ricostruzione (<em>demosaicing</em>) interpreta le variazioni di luminanza ad alta frequenza come <strong>falso colore</strong>. Nascono così le tipiche <strong>frange arcobaleno</strong> (magenta, ciano, verde, arancione) sui tessuti gessati, sulle architetture ripetitive o sugli sfondi LED ripresi troppo a fuoco: è il <strong>moiré cromatico</strong>.
+          </li>
+        </ul>
+      </div>
+
+      <!-- 2.D -->
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 mb-6 break-inside-avoid">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">D. Cos’è il Filtro OLPF e come funziona fisicamente</h3>
+        <p class="text-slate-700 mb-3">
+          L’acronimo <strong>OLPF</strong> sta per <em>Optical Low-Pass Filter</em> (<strong>Filtro Ottico Passa-Basso</strong>), chiamato anche <em>filtro anti-aliasing</em>. È una sottilissima lamina ottica trasparente montata davanti al sensore della cinepresa (tra l’attacco dell’obiettivo e la superficie dei fotositi), presente su quasi tutte le macchine da presa professionali come ARRI Alexa o Sony Venice.
+        </p>
+        <p class="text-slate-700 mb-3">
+          Per capire perché si chiami <strong>“passa-basso”</strong> e come agisca sulla luce, conviene scomporne il funzionamento in tre passaggi intuitivi:
+        </p>
+        <ol class="list-decimal pl-5 space-y-2.5 text-sm sm:text-base text-slate-700">
+          <li>
+            <strong>Che cosa “lascia passare” e che cosa “blocca”:</strong> in ottica, “basso” e “alto” si riferiscono alla <strong>frequenza spaziale</strong>, non alla luminosità. Il filtro lascia passare intatte le <em>basse frequenze</em> (forme ampie, volti, sfumature morbide), mentre attenua le <em>alte frequenze estreme</em> — cioè quei dettagli troppo sottili (<i>f</i> &gt; <i>N</i>/2) che i pixel non riuscirebbero comunque a risolvere e che, se arrivassero sul sensore, si trasformerebbero in moiré.
+          </li>
+          <li>
+            <strong>Come funziona fisicamente (la birifrangenza):</strong> l’OLPF non è un vetro opacizzato o smerigliato, ma un sandwich di cristalli <strong>birifrangenti</strong> (come quarzo sintetico o niobato di litio). Un cristallo birifrangente ha la proprietà fisica di <strong>sdoppiare ogni raggio di luce entrante in due raggi</strong> leggermente spostati nello spazio (di una frazione di pixel, circa 0,5 <i>p</i>). Un filtro OLPF completo sovrappone di solito due strati incrociati (uno che sdoppia in orizzontale, l’altro in verticale, separati da una lamina polarizzatrice a quarto d’onda): il risultato è che <strong>ogni singolo punto luminoso proiettato dall’obiettivo viene diviso in 4 micro-punti adiacenti</strong> sul piano del sensore. <em>(Ed è esattamente questo modello a 4 punti che viene simulato nell’applicazione quando si attiva <code>Filtro OLPF: ON</code>.)</em>
+          </li>
+          <li>
+            <strong>Perché è indispensabile applicarlo <em>prima</em> del sensore:</strong> questa microscopica dispersione ottica “fonde” tra loro le righe più fitte della griglia dei pixel trasformandole in un grigio neutro morbido, invece di lasciare che ingannino i singoli fotositi generando false bande e arcobaleni. Il punto fondamentale da ricordare è che <strong>l’aliasing è un errore irreversibile</strong>: una volta che i fotositi hanno registrato un falso motivo a bassa frequenza o un moiré cromatico, nessun software di montaggio o <em>color grading</em> può ricostruire il dettaglio originale. L’OLPF previene il problema alla radice accettando un compromesso minimo: una lievissima riduzione della micro-nitidezza estrema (facilmente compensabile in post-produzione con un leggero <em>sharpening</em>) in cambio di un’immagine pulita e cinematografica.
+          </li>
+        </ol>
+      </div>
+
+      <!-- 2.E -->
+      <div>
+        <h3 class="text-lg font-bold text-slate-900 mb-2">E. Lettura sul Waveform Monitor e strategie di controllo sul set</h3>
+        <p class="text-slate-700 mb-3">
+          Sull’oscilloscopio (che riproduce la lettura di un <em>Waveform Monitor</em> lungo una singola riga video), la luminanza del segnale può essere espressa nelle scale reali usate in produzione: in millivolt (0–700 mV) o unità IRE (0–100 IRE) per il segnale video, oppure in livelli digitali <em>Legal Range</em> (16–235 a 8 bit, 64–940 a 10 bit). Osservando la <em>scanline</em> su una mira ottica ad alto contrasto si nota immediatamente come, oltre il limite di Nyquist, l’escursione reale nero-bianco si trasformi in oscillazioni lente e irregolari, oppure perda modulazione di contrasto quando l’OLPF interviene per attenuare le frequenze critiche.
+        </p>
+        <p class="text-slate-700 mb-3">
+          Per evitare che il moiré rovini un’inquadratura sul set, la pratica cinematografica interviene su tre fronti:
+        </p>
+        <ol class="list-decimal pl-6 space-y-2.5 text-slate-700">
+          <li>
+            <strong>Filtro OLPF integrato:</strong> utilizzare cineprese dotate di OLPF calibrato sul <em>pixel pitch</em> del sensore (alcuni sistemi modulari, come le camere RED, permettono persino di sostituire fisicamente l’OLPF in base alla scena).
+          </li>
+          <li>
+            <strong>Oversampling (sovracampionamento):</strong> riprendere con un sensore a risoluzione molto superiore al formato di consegna finale (ad esempio 6K o 8K per un master 2K o 4K) spinge la frequenza di Nyquist <i>N</i>/2 molto al di sopra del potere risolutivo dell’obiettivo o delle trame presenti in scena.
+          </li>
+          <li>
+            <strong>Accorgimenti sul set (e il caso degli schermi LED negli effetti speciali):</strong> se si usa una camera priva di OLPF (come molte fotocamere ibride orientate sia alla <em>still photography</em> che alla ripresa video), si evita di vestire gli attori con trame fitte ad alto contrasto, si modifica leggermente la distanza di ripresa, l’apertura del diaframma o l’angolazione della macchina rispetto alla trama, oppure si monta un leggero filtro ottico di diffusione davanti all’obiettivo. Un caso critico nella produzione contemporanea riguarda le riprese davanti ai moderni <strong>schermi LED (<em>LED wall</em>)</strong> per effetti speciali e <em>Virtual Production</em>: essendo formati da una matrice fisica regolare di diodi RGB separati da spazi scuri, quando lo schermo entra troppo nitidamente a fuoco la sua griglia di pixel interferisce direttamente con la griglia di fotositi del sensore (e con la matrice Bayer), generando vistosi reticoli e bande cromatiche di moiré. Per evitarlo sul set si rispetta una distanza minima di sicurezza tra camera e pannello e si lavora con una profondità di campo controllata (aprendo il diaframma) in modo da mantenere nitidi gli attori in primo piano lasciando lo schermo LED appena fuori fuoco quanto basta per attenuarne otticamente la griglia dei diodi.
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Sezione 3: Esperimenti guidati -->
+    <section class="mb-9">
+      <h2 class="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm">3</span>
+        Esperimenti guidati da svolgere con l’applicazione
+      </h2>
+      <p class="text-slate-700 mb-5">
+        All’apertura dell’applicazione, i parametri predefiniti sono: <strong>Risoluzione sensore</strong> <code>64 &times; 64 px</code>, <strong>Sensore Monocromatico</strong>, <strong>Scala oscilloscopio</strong> <code>0 – 700 mV</code>, soggetto <strong>Righe (Tessuto)</strong> a <code>18,0 cicli</code> e <strong>Limite Nyquist (<i>N</i>/2)</strong> pari a <code>32,0 cicli</code>.
+      </p>
+
+      <div class="space-y-4">
+        <!-- Esperimento 1 -->
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 1: Superare la soglia di Nyquist (Moiré di luminanza)</h3>
+          <p class="text-sm text-slate-600 mb-2">
+            <strong>Impostazioni:</strong> <code>64 &times; 64 px</code>, <code>Sensore Monocromatico</code>, soggetto <code>Righe (Tessuto)</code>, <code>Inclinazione trama</code> a 0°, <code>Griglia fotositi sensore: ON</code>, <code>Visualizza Aliasing (1D): ON</code>.
+          </p>
+          <p class="text-sm text-slate-700 mb-2">
+            <strong>Azione:</strong> trascina lentamente lo slider inferiore da <code>18 cicli</code> verso destra, osservando la telemetria finché superi <code>32,0 cicli</code> (<i>N</i>/2), arrivando intorno a <code>48–58 cicli</code> e poi a <code>64 cicli</code>. Prova anche a commutare la scala dell’oscilloscopio tra <code>0 – 700 mV</code> e <code>64 – 940 (10 bit)</code>.
+          </p>
+          <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1">
+            <li>Sotto i <code>32 cicli</code>, la griglia dei fotositi riesce a distinguere ogni riga bianca e nera e l’oscilloscopio tocca regolarmente i valori estremi di nero e bianco (0–700 mV o 64–940).</li>
+            <li>Appena superi <code>32 cicli</code>, nel riquadro destro appaiono <strong>bande larghe e lente</strong> completamente diverse dalla trama fitta a sinistra, mentre nell’oscilloscopio 1D compare la <strong>curva arancione tratteggiata</strong>: i punti azzurri campionati si allineano lungo un’onda falsa a bassa frequenza.</li>
+            <li>Avvicinandoti a <code>64 cicli</code> (esattamente pari al numero di pixel per riga, <i>f</i> = <i>N</i>), ogni fotosito campiona sempre lo stesso punto di ogni ciclo: le righe sembrano quasi <strong>scomparire</strong> in un grigio uniforme o in una banda lentissima (<em>battimento a frequenza zero</em>).</li>
+          </ul>
+        </div>
+
+        <!-- Esperimento 2 -->
+        <div class="rounded-xl border border-orange-200 bg-orange-50/40 p-4 sm:p-5 break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 2: Il Moiré cromatico della matrice Bayer RGGB</h3>
+          <p class="text-sm text-slate-600 mb-2">
+            <strong>Impostazioni:</strong> mantieni <code>64 &times; 64 px</code>, soggetto <code>Righe (Tessuto)</code> (o <code>Griglia (Quadretti)</code>), <code>Inclinazione</code> a 0° (e poi prova 8°–15°).
+          </p>
+          <p class="text-sm text-slate-700 mb-2">
+            <strong>Azione:</strong> nel secondo menu a tendina passa da <code>Sensore Monocromatico</code> a <strong><code>Sensore Bayer RGGB (Moiré cromatico)</code></strong>. Esplora con lo slider l’intervallo tra <code>20 cicli</code> e <code>50 cicli</code>.
+          </p>
+          <p class="text-sm text-slate-700">
+            <strong>Cosa osservare:</strong> mentre l’immagine analogica a sinistra è rigorosamente in bianco e nero, sul sensore digitale a destra compaiono <strong>striature colorate false</strong> (ciano, magenta, rosso, blu). Nota anche che con il sensore Bayer il disturbo cromatico può manifestarsi già intorno o persino leggermente al di sotto della soglia <i>N</i>/2 di luminanza, perché i fotositi rossi e blu hanno una densità di campionamento inferiore rispetto al numero nominale di pixel del sensore.
+          </p>
+        </div>
+
+        <!-- Esperimento 3 -->
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 3: Geometria dell’aliasing — Inclinazione, Zone Plate e Stella di Siemens</h3>
+          <p class="text-sm text-slate-600 mb-2">
+            <strong>Impostazioni:</strong> seleziona prima <code>Griglia (Quadretti)</code> a <code>64 &times; 64 px</code> con frequenza <code>38 cicli</code> e varia il cursore <strong><code>Inclinazione trama</code></strong> da 0° a 45°. Successivamente testa i soggetti <strong><code>Zone Plate</code></strong> (a <code>36–50 cicli</code>) e <strong><code>Stella Siemens</code></strong> (a <code>32–48 cicli</code>).
+          </p>
+          <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1">
+            <li><strong>Sulla Griglia inclinata:</strong> variando l’angolo vedrai apparire grandi motivi a scacchiera distorti che ruotano e cambiano scala (<em>moiré rotazionale</em>). Osserva nella telemetria come <code>Freq. orizzontale (fx)</code> diminuisca al crescere dell’angolo (<i>f</i><sub>x</sub> = <i>f</i> cos &theta;).</li>
+            <li><strong>Sulla Zone Plate:</strong> questa classica mira ottica aumenta progressivamente la propria frequenza spaziale dal centro verso i bordi. Noterai un centro nitido e pulito, seguito da <strong>anelli concentrici falsi</strong> verso gli angoli dove la frequenza locale supera il limite di Nyquist del sensore (con il sensore Bayer, agli angoli esplodono archi arcobaleno).</li>
+            <li><strong>Sulla Stella di Siemens:</strong> i raggi convergono verso il centro diventando sempre più fitti; vicino al centro la risoluzione del sensore non basta più e i raggi si fondono in macchie circolari o sembrano invertirsi.</li>
+          </ul>
+        </div>
+
+        <!-- Esperimento 4 -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 sm:p-5 break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 4: Il ruolo e il compromesso del Filtro OLPF</h3>
+          <p class="text-sm text-slate-600 mb-2">
+            <strong>Impostazioni:</strong> <code>64 &times; 64 px</code>, <code>Sensore Bayer RGGB</code>, soggetto <code>Zone Plate</code> (a <code>45 cicli</code>) oppure <code>Righe (Tessuto)</code> con profilo <strong><code>Bordi netti</code></strong> intorno a <code>42 cicli</code>.
+          </p>
+          <p class="text-sm text-slate-700 mb-2">
+            <strong>Azione:</strong> premi il pulsante <strong><code>Filtro OLPF (Anti-Aliasing): OFF</code></strong> per portarlo su <strong><code>ON</code></strong> e confronta più volte il prima e il dopo, osservando sia il riquadro 2D sia l’escursione in mV / IRE sull’oscilloscopio 1D.
+          </p>
+          <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1">
+            <li>Attivando l’OLPF, gli artefatti di moiré e i falsi colori cromatici vengono drasticamente abbattuti o eliminati.</li>
+            <li>Osserva però la curva verde nell’oscilloscopio 1D e i contorni a bassa frequenza (ad esempio a <code>10–14 cicli</code> con profilo <code>Bordi netti</code>): l’OLPF attenua anche le armoniche più alte necessarie a disegnare uno spigolo perfettamente netto, rendendo la transizione leggermente più morbida. È la dimostrazione diretta del compromesso tra <strong>nitidezza percettiva (acutanza)</strong> e <strong>pulizia dall’aliasing</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- Esperimento 5 -->
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 bg-white shadow-xs break-inside-avoid">
+          <h3 class="font-bold text-slate-900 mb-2">Esperimento 5: Risoluzione del sensore e Oversampling</h3>
+          <p class="text-sm text-slate-600 mb-2">
+            <strong>Impostazioni:</strong> <code>Sensore Bayer RGGB</code>, soggetto <code>Zone Plate</code> impostato fisso a <code>45 cicli</code>, <code>Filtro OLPF: OFF</code>.
+          </p>
+          <p class="text-sm text-slate-700 mb-2">
+            <strong>Azione:</strong> cambia il primo menu a tendina partendo da <code>32 &times; 32 px</code>, poi <code>64 &times; 64 px</code>, <code>128 &times; 128 px</code> e infine <code>256 &times; 256 px</code>.
+          </p>
+          <p class="text-sm text-slate-700">
+            <strong>Cosa osservare:</strong> la scena ottica a sinistra resta identica, ma aumentando la frequenza di campionamento spaziale del sensore (e quindi spostando il limite di Nyquist da 16 a 128 cicli), la zone plate viene ricostruita con fedeltà crescente fino alla scomparsa del moiré. È esattamente il vantaggio pratico di acquisire su sensori ad alta risoluzione (oversampling) quando si riprendono architetture dettagliate, costumi storici complessi o sfondi LED in studio.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sezione 4: Domande di verifica -->
+    <section class="rounded-xl bg-slate-900 text-slate-100 p-6 break-inside-avoid">
+      <h2 class="text-lg font-bold text-white mb-3">4. Domande di verifica</h2>
+      <ol class="list-decimal pl-5 space-y-2.5 text-sm sm:text-base text-slate-200">
+        <li>
+          Perché su un tessuto in bianco e nero molto fitto (come una giacca <em>pied-de-poule</em> o un gessato) una cinepresa con sensore <strong>Bayer RGGB</strong> può generare strisce magenta e verdi che non esistono nella realtà, e perché una camera monocromatica pura ne è immune a parità di pixel?
+        </li>
+        <li>
+          Qual è la funzione fisica del <strong>filtro OLPF</strong> davanti al sensore, e perché alcuni produttori commercializzano versioni <em>cinema</em> della stessa fotocamera con OLPF più robusto rispetto ai modelli fotografici destinati allo still-life?
+        </li>
+        <li>
+          Durante la ripresa di un campo lungo in cui si inquadrano i tetti degli edifici ricoperti di tegole regolari — oppure davanti a un moderno <strong>LED wall</strong> per effetti speciali — compare un evidente effetto moiré sul monitor di controllo: quali soluzioni ottiche o di inquadratura puoi adottare immediatamente sul set, prima ancora di ricorrere a interventi in post-produzione non sempre possibili?
+        </li>
+      </ol>
+    </section>
+  </article>
+  </section>
+
+  <!-- =========================================================================
+       SCRIPT UNIFICATO: ROUTING + SIMULATORE AUDIO + SIMULATORE SPAZIALE
+       ========================================================================= -->
+  <script>
+    (function () {
+      "use strict";
+
+      // Registry per comunicare tra router e i due moduli
+      const AppBridge = {
+        onEnterAudio: null,
+        onLeaveAudio: null,
+        onEnterSpatial: null
+      };
+
+      // =======================================================================
+      // 1. ROUTER DI NAVIGAZIONE TRA SCHERMATE
+      // =======================================================================
+      const viewHome = document.getElementById("viewHome");
+      const viewAudio = document.getElementById("viewAudio");
+      const viewSpatial = document.getElementById("viewSpatial");
+      const viewSheetAudio = document.getElementById("viewSheetAudio");
+      const viewSheetSpatial = document.getElementById("viewSheetSpatial");
+
+      const backToMenuBtn = document.getElementById("backToMenuBtn");
+      const topbarTitle = document.getElementById("topbarTitle");
+      const openAudioBtn = document.getElementById("openAudioBtn");
+      const openSpatialBtn = document.getElementById("openSpatialBtn");
+      const openSheetAudioBtn = document.getElementById("openSheetAudioBtn");
+      const openSheetSpatialBtn = document.getElementById("openSheetSpatialBtn");
+
+      let currentView = "home";
+
+      function showView(target) {
+        if (currentView === "audio" && target !== "audio" && AppBridge.onLeaveAudio) {
+          AppBridge.onLeaveAudio();
+        }
+
+        viewHome.classList.remove("active");
+        viewAudio.classList.remove("active");
+        viewSpatial.classList.remove("active");
+        viewSheetAudio.classList.remove("active");
+        viewSheetSpatial.classList.remove("active");
+
+        if (target === "audio") {
+          viewAudio.classList.add("active");
+          backToMenuBtn.classList.add("visible");
+          topbarTitle.textContent = "Digitalizzazione Segnale Temporale (Audio / Elettrico 1D)";
+          if (AppBridge.onEnterAudio) {
+            requestAnimationFrame(AppBridge.onEnterAudio);
+          }
+        } else if (target === "spatial") {
+          viewSpatial.classList.add("active");
+          backToMenuBtn.classList.add("visible");
+          topbarTitle.textContent = "Digitalizzazione Immagine e Segnale Video (Campionamento Spaziale 2D)";
+          if (AppBridge.onEnterSpatial) {
+            requestAnimationFrame(AppBridge.onEnterSpatial);
+          }
+        } else if (target === "sheetAudio") {
+          viewSheetAudio.classList.add("active");
+          backToMenuBtn.classList.add("visible");
+          topbarTitle.textContent = "Scheda Didattica – Dal Segnale Analogico al Dato Digitale (1D)";
+        } else if (target === "sheetSpatial") {
+          viewSheetSpatial.classList.add("active");
+          backToMenuBtn.classList.add("visible");
+          topbarTitle.textContent = "Scheda Didattica – Aliasing Spaziale, Moiré e Risoluzione (2D)";
+        } else {
+          viewHome.classList.add("active");
+          backToMenuBtn.classList.remove("visible");
+          topbarTitle.textContent = "Simulatore A/D – Campionamento e Quantizzazione";
+        }
+
+        const isSheet = target === "sheetAudio" || target === "sheetSpatial";
+        document.body.classList.toggle("sheet-active", isSheet);
+
+        currentView = target;
+        window.scrollTo(0, 0);
+      }
+
+      openAudioBtn.addEventListener("click", () => showView("audio"));
+      openSpatialBtn.addEventListener("click", () => showView("spatial"));
+      openSheetAudioBtn.addEventListener("click", () => showView("sheetAudio"));
+      openSheetSpatialBtn.addEventListener("click", () => showView("sheetSpatial"));
+      backToMenuBtn.addEventListener("click", () => showView("home"));
+
+      // =======================================================================
+      // 2. MODULO SIMULATORE AUDIO / SEGNALE TEMPORALE (1D)
+      // =======================================================================
+      (function initAudioSimulator() {
+        const MIN_FREQ = 20;
+        const MAX_FREQ = 20000;
+        const PEAK_VOLTS = 1.25;
+        const Y_MAX_VOLTS = 1.625;
+
+        const state = {
+          frequency: 40,
+          sampleRate: 44100,
+          bitDepth: 16,
+          audioEnabled: false,
+          audioMode: "digital",
+          userExplicitlyMuted: false,
+          showAliasing: true,
+          timeWindowMs: 65.0,
+          volume: 0.5,
+          isDraggingSlider: false
+        };
+
+        const canvas = document.getElementById("a_oscilloscopeCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const sampleRateSelect = document.getElementById("a_sampleRateSelect");
+        const bitDepthSelect = document.getElementById("a_bitDepthSelect");
+        const audioToggleBtn = document.getElementById("a_audioToggleBtn");
+        const modeAnalogBtn = document.getElementById("a_modeAnalogBtn");
+        const modeDigitalBtn = document.getElementById("a_modeDigitalBtn");
+        const aliasingToggleBtn = document.getElementById("a_aliasingToggleBtn");
+        const timeWindowLabel = document.getElementById("a_timeWindowLabel");
+        const timePresetBtns = document.querySelectorAll(".a-time-preset-btn");
+        const volumeSlider = document.getElementById("a_volumeSlider");
+        const volumeLabel = document.getElementById("a_volumeLabel");
+
+        const freqSlider = document.getElementById("a_freqSlider");
+        const freqThumb = document.getElementById("a_freqThumb");
+        const freqValueBadge = document.getElementById("a_freqValueBadge");
+
+        const aliasingBadge = document.getElementById("a_aliasingBadge");
+        const aliasFreqText = document.getElementById("a_aliasFreqText");
+        const legendAliasingItem = document.getElementById("a_legendAliasingItem");
+
+        const infoFreq = document.getElementById("a_infoFreq");
+        const infoNyquist = document.getElementById("a_infoNyquist");
+        const infoLevels = document.getElementById("a_infoLevels");
+        const infoAlias = document.getElementById("a_infoAlias");
+
+        // Riallineamento controlli al caricamento (previene disallineamenti dopo ricarica morbida F5)
+        function syncControlsFromDOMOrReset() {
+          sampleRateSelect.value = String(state.sampleRate);
+          bitDepthSelect.value = String(state.bitDepth);
+          volumeSlider.value = String(Math.round(state.volume * 100));
+          volumeLabel.textContent = `${Math.round(state.volume * 100)}%`;
+        }
+        syncControlsFromDOMOrReset();
+
+        function freqToRatio(freq) {
+          const clamped = Math.max(MIN_FREQ, Math.min(MAX_FREQ, freq));
+          return Math.log(clamped / MIN_FREQ) / Math.log(MAX_FREQ / MIN_FREQ);
+        }
+
+        function ratioToFreq(ratio) {
+          const r = Math.max(0, Math.min(1, ratio));
+          return MIN_FREQ * Math.pow(MAX_FREQ / MIN_FREQ, r);
+        }
+
+        function formatItalianNumber(num, decimals) {
+          return num.toFixed(decimals).replace(".", ",");
+        }
+
+        function formatFreqLabel(freq) {
+          if (freq >= 1000) {
+            return Math.round(freq).toLocaleString("it-IT") + " Hz";
+          }
+          return (freq < 100 ? freq.toFixed(1).replace(".", ",") : Math.round(freq)) + " Hz";
+        }
+
+        function quantizeVoltage(v, bitDepth) {
+          const levels = Math.pow(2, bitDepth);
+          const norm = (v + PEAK_VOLTS) / (2 * PEAK_VOLTS);
+          const clamped = Math.max(0, Math.min(1, norm));
+          const qIndex = Math.round(clamped * (levels - 1));
+          return (qIndex / (levels - 1)) * (2 * PEAK_VOLTS) - PEAK_VOLTS;
+        }
+
+        function computeAliasingInfo(f, fs) {
+          const nyquist = fs / 2;
+          if (f <= nyquist) {
+            return { active: false, aliasFreq: f, phaseInverted: false };
+          }
+          const k = Math.round(f / fs);
+          const diff = f - k * fs;
+          const aliasFreq = Math.abs(diff);
+          const phaseInverted = diff < 0;
+          return { active: true, aliasFreq, phaseInverted };
+        }
+
+        // Motore Web Audio API con protezione anti-race condition
+        let audioCtx = null;
+        let masterGain = null;
+        let synthNode = null;
+        let audioInitPromise = null;
+        let audioStateToken = 0;
+        let usingWorklet = false;
+        let fallbackPhase = 0;
+        let fallbackHoldCounter = 0;
+        let fallbackHeldSample = 0;
+
+        const WORKLET_CODE = `
+          class SineQuantProcessor extends AudioWorkletProcessor {
+            constructor() {
+              super();
+              this.phase = 0;
+              this.holdCounter = 0;
+              this.heldSample = 0;
+              this.targetFreq = 40;
+              this.targetSampleRate = 44100;
+              this.bitDepth = 16;
+              this.audioMode = "digital";
+
+              this.port.onmessage = (e) => {
+                const d = e.data;
+                if (d.frequency !== undefined) this.targetFreq = d.frequency;
+                if (d.sampleRate !== undefined) this.targetSampleRate = d.sampleRate;
+                if (d.bitDepth !== undefined) this.bitDepth = d.bitDepth;
+                if (d.audioMode !== undefined) this.audioMode = d.audioMode;
+              };
+            }
+
+            process(inputs, outputs) {
+              const output = outputs[0];
+              if (!output || output.length === 0) return true;
+              const channel = output[0];
+              const hwRate = sampleRate;
+              const stepSamples = Math.max(1, hwRate / this.targetSampleRate);
+              const levels = Math.pow(2, this.bitDepth);
+              const phaseInc = (2 * Math.PI * this.targetFreq) / hwRate;
+
+              for (let i = 0; i < channel.length; i++) {
+                this.phase += phaseInc;
+                if (this.phase >= 2 * Math.PI) {
+                  this.phase -= 2 * Math.PI;
+                }
+
+                const raw = Math.sin(this.phase);
+
+                if (this.audioMode === "analog") {
+                  channel[i] = raw;
+                } else {
+                  if (this.holdCounter <= 0) {
+                    const norm = (raw + 1) * 0.5;
+                    const qIndex = Math.round(norm * (levels - 1));
+                    this.heldSample = (qIndex / (levels - 1)) * 2 - 1;
+                    this.holdCounter += stepSamples;
+                  }
+                  this.holdCounter -= 1;
+                  channel[i] = this.heldSample;
+                }
+              }
+
+              for (let ch = 1; ch < output.length; ch++) {
+                output[ch].set(channel);
+              }
+              return true;
+            }
+          }
+          registerProcessor("sine-quant-processor", SineQuantProcessor);
+        `;
+
+        function initAudioEngine() {
+          if (audioInitPromise) return audioInitPromise;
+
+          audioInitPromise = (async () => {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+
+            audioCtx = new AudioContextClass();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            masterGain.connect(audioCtx.destination);
+
+            if (audioCtx.audioWorklet) {
+              const blob = new Blob([WORKLET_CODE], { type: "application/javascript" });
+              const url = URL.createObjectURL(blob);
+              try {
+                await audioCtx.audioWorklet.addModule(url);
+                synthNode = new AudioWorkletNode(audioCtx, "sine-quant-processor");
+                synthNode.connect(masterGain);
+                usingWorklet = true;
+                pushAudioParams();
+                return;
+              } catch (err) {
+                usingWorklet = false;
+              } finally {
+                URL.revokeObjectURL(url);
+              }
+            }
+
+            const bufferSize = 1024;
+            const scriptNode = audioCtx.createScriptProcessor(bufferSize, 0, 1);
+            scriptNode.onaudioprocess = (event) => {
+              const out = event.outputBuffer.getChannelData(0);
+              const hwRate = audioCtx.sampleRate;
+              const stepSamples = Math.max(1, hwRate / state.sampleRate);
+              const levels = Math.pow(2, state.bitDepth);
+              const phaseInc = (2 * Math.PI * state.frequency) / hwRate;
+
+              for (let i = 0; i < out.length; i++) {
+                fallbackPhase += phaseInc;
+                if (fallbackPhase >= 2 * Math.PI) fallbackPhase -= 2 * Math.PI;
+
+                const raw = Math.sin(fallbackPhase);
+
+                if (state.audioMode === "analog") {
+                  out[i] = raw;
+                } else {
+                  if (fallbackHoldCounter <= 0) {
+                    const norm = (raw + 1) * 0.5;
+                    const qIndex = Math.round(norm * (levels - 1));
+                    fallbackHeldSample = (qIndex / (levels - 1)) * 2 - 1;
+                    fallbackHoldCounter += stepSamples;
+                  }
+                  fallbackHoldCounter -= 1;
+                  out[i] = fallbackHeldSample;
+                }
+              }
+            };
+            scriptNode.connect(masterGain);
+            synthNode = scriptNode;
+          })();
+
+          return audioInitPromise;
+        }
+
+        function pushAudioParams() {
+          if (usingWorklet && synthNode) {
+            synthNode.port.postMessage({
+              frequency: state.frequency,
+              sampleRate: state.sampleRate,
+              bitDepth: state.bitDepth,
+              audioMode: state.audioMode
+            });
+          }
+        }
+
+        function updateAudioButtonUI(enabled) {
+          audioToggleBtn.textContent = enabled ? "Disattiva Audio" : "Attiva Audio";
+          audioToggleBtn.classList.toggle("active", enabled);
+        }
+
+        async function setAudioEnabled(enabled) {
+          const requestToken = ++audioStateToken;
+          state.audioEnabled = enabled;
+          updateAudioButtonUI(enabled);
+
+          if (enabled) {
+            await initAudioEngine();
+            // Protezione anti-race condition: interrompi se lo stato è cambiato durante l'inizializzazione asincrona
+            if (requestToken !== audioStateToken || !state.audioEnabled) return;
+
+            if (audioCtx && audioCtx.state === "suspended") {
+              await audioCtx.resume();
+              if (requestToken !== audioStateToken || !state.audioEnabled) return;
+            }
+            if (masterGain && audioCtx) {
+              const targetGain = state.volume * 0.25;
+              masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+              masterGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02);
+            }
+          } else {
+            if (masterGain && audioCtx) {
+              masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+              masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+            }
+          }
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+          canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawOscilloscope() {
+          const width = canvas.clientWidth;
+          const height = canvas.clientHeight;
+          if (width <= 0 || height <= 0) return;
+
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, width, height);
+
+          const padLeft = 46;
+          const padRight = 20;
+          const padTop = 26;
+          const padBottom = 34;
+
+          const plotW = width - padLeft - padRight;
+          const plotH = height - padTop - padBottom;
+          if (plotW <= 10 || plotH <= 10) return;
+
+          const timeWindowMs = state.timeWindowMs;
+          const timeWindowSec = timeWindowMs / 1000;
+
+          const voltToY = (v) => padTop + ((Y_MAX_VOLTS - v) / (2 * Y_MAX_VOLTS)) * plotH;
+          const timeToX = (tMs) => padLeft + (tMs / timeWindowMs) * plotW;
+
+          ctx.lineWidth = 1;
+          ctx.font = "10px Inter, sans-serif";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+
+          const yStep = 0.125;
+          const numYSteps = Math.round((2 * Y_MAX_VOLTS) / yStep);
+          for (let i = 0; i <= numYSteps; i++) {
+            const v = Y_MAX_VOLTS - i * yStep;
+            const y = Math.round(voltToY(v)) + 0.5;
+            const isZero = Math.abs(v) < 0.001;
+
+            ctx.strokeStyle = isZero ? "#666666" : "#1f1f1f";
+            ctx.beginPath();
+            ctx.moveTo(padLeft, y);
+            ctx.lineTo(padLeft + plotW, y);
+            ctx.stroke();
+
+            ctx.fillStyle = "#cccccc";
+            ctx.fillText(formatItalianNumber(v, 2), padLeft - 6, y);
+          }
+
+          const xDivs = 26;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          for (let i = 0; i <= xDivs; i++) {
+            const tMs = (i / xDivs) * timeWindowMs;
+            const x = Math.round(timeToX(tMs)) + 0.5;
+            ctx.strokeStyle = i === 0 ? "#444444" : "#1f1f1f";
+            ctx.beginPath();
+            ctx.moveTo(x, padTop);
+            ctx.lineTo(x, padTop + plotH);
+            ctx.stroke();
+
+            if (i % 2 === 0) {
+              const decimals = timeWindowMs < 5 ? 2 : 1;
+              ctx.fillStyle = "#cccccc";
+              ctx.fillText(formatItalianNumber(tMs, decimals), x, padTop + plotH + 6);
+            }
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "11px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText("Suono [V]", padLeft, padTop - 6);
+
+          ctx.save();
+          ctx.translate(width - 8, padTop + plotH);
+          ctx.rotate(-Math.PI / 2);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText("Tempo [ms]", 0, 0);
+          ctx.restore();
+
+          ctx.fillStyle = "#dddddd";
+          ctx.font = "10px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText("0,0ms, 0,00V", padLeft + 5, voltToY(0) - 4);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padLeft, padTop, plotW, plotH);
+          ctx.clip();
+
+          // Onda continua analogica
+          ctx.strokeStyle = "#00ff00";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          const numCurvePoints = Math.max(400, Math.floor(plotW));
+          for (let i = 0; i <= numCurvePoints; i++) {
+            const tSec = (i / numCurvePoints) * timeWindowSec;
+            const v = PEAK_VOLTS * Math.sin(2 * Math.PI * state.frequency * tSec);
+            const x = padLeft + (i / numCurvePoints) * plotW;
+            const y = voltToY(v);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Campionamento e quantizzazione
+          const totalSamplesInWindow = state.sampleRate * timeWindowSec;
+          const dtSampleSec = 1 / state.sampleRate;
+
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+
+          if (totalSamplesInWindow <= 2000) {
+            const numSamples = Math.ceil(totalSamplesInWindow);
+            let prevY = null;
+            for (let k = 0; k <= numSamples; k++) {
+              const tSec = k * dtSampleSec;
+              if (tSec > timeWindowSec) break;
+              const rawV = PEAK_VOLTS * Math.sin(2 * Math.PI * state.frequency * tSec);
+              const qV = quantizeVoltage(rawV, state.bitDepth);
+              const x = timeToX(tSec * 1000);
+              const y = voltToY(qV);
+
+              if (k === 0) {
+                ctx.moveTo(x, y);
+              } else {
+                ctx.lineTo(x, prevY);
+                ctx.lineTo(x, y);
+              }
+              prevY = y;
+            }
+            if (prevY !== null) {
+              ctx.lineTo(padLeft + plotW, prevY);
+            }
+            ctx.stroke();
+
+            if (totalSamplesInWindow <= 180) {
+              ctx.fillStyle = "#38bdf8";
+              for (let k = 0; k <= numSamples; k++) {
+                const tSec = k * dtSampleSec;
+                if (tSec > timeWindowSec) break;
+                const rawV = PEAK_VOLTS * Math.sin(2 * Math.PI * state.frequency * tSec);
+                const qV = quantizeVoltage(rawV, state.bitDepth);
+                const x = timeToX(tSec * 1000);
+                const y = voltToY(qV);
+                ctx.beginPath();
+                ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          } else {
+            for (let i = 0; i <= numCurvePoints; i++) {
+              const tSec = (i / numCurvePoints) * timeWindowSec;
+              const rawV = PEAK_VOLTS * Math.sin(2 * Math.PI * state.frequency * tSec);
+              const qV = quantizeVoltage(rawV, state.bitDepth);
+              const x = padLeft + (i / numCurvePoints) * plotW;
+              const y = voltToY(qV);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+
+          // Aliasing
+          const aliasInfo = computeAliasingInfo(state.frequency, state.sampleRate);
+          if (aliasInfo.active && state.showAliasing) {
+            ctx.strokeStyle = "#fb923c";
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            const sign = aliasInfo.phaseInverted ? -1 : 1;
+            for (let i = 0; i <= numCurvePoints; i++) {
+              const tSec = (i / numCurvePoints) * timeWindowSec;
+              const v = sign * PEAK_VOLTS * Math.sin(2 * Math.PI * aliasInfo.aliasFreq * tSec);
+              const x = padLeft + (i / numCurvePoints) * plotW;
+              const y = voltToY(v);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.restore();
+        }
+
+        function updateUI() {
+          const ratio = freqToRatio(state.frequency);
+          freqThumb.style.left = `${ratio * 100}%`;
+          freqSlider.setAttribute("aria-valuenow", Math.round(state.frequency));
+
+          const freqText = formatFreqLabel(state.frequency);
+          freqValueBadge.textContent = freqText;
+          infoFreq.textContent = freqText;
+
+          const nyquist = state.sampleRate / 2;
+          infoNyquist.textContent = nyquist.toLocaleString("it-IT") + " Hz";
+
+          const levels = Math.pow(2, state.bitDepth);
+          infoLevels.textContent = levels.toLocaleString("it-IT");
+
+          const aliasInfo = computeAliasingInfo(state.frequency, state.sampleRate);
+          if (aliasInfo.active) {
+            const aliasText = formatFreqLabel(aliasInfo.aliasFreq);
+            infoAlias.textContent = aliasText;
+            infoAlias.style.color = "#fdba74";
+            aliasFreqText.textContent = aliasText.replace(" Hz", "");
+            aliasingBadge.classList.toggle("visible", state.showAliasing);
+          } else {
+            infoAlias.textContent = "Nessuno";
+            infoAlias.style.color = "#ffffff";
+            aliasingBadge.classList.remove("visible");
+          }
+
+          legendAliasingItem.style.opacity = state.showAliasing ? "1" : "0.35";
+
+          pushAudioParams();
+          drawOscilloscope();
+        }
+
+        function updateFreqFromClientX(clientX) {
+          const rect = freqSlider.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const ratio = (clientX - rect.left) / rect.width;
+          state.frequency = ratioToFreq(ratio);
+          updateUI();
+        }
+
+        function maybeAutoStartAudio() {
+          if (!state.audioEnabled && !state.userExplicitlyMuted) {
+            setAudioEnabled(true);
+          }
+        }
+
+        freqSlider.addEventListener("mousedown", (e) => {
+          state.isDraggingSlider = true;
+          maybeAutoStartAudio();
+          updateFreqFromClientX(e.clientX);
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (!state.isDraggingSlider) return;
+          updateFreqFromClientX(e.clientX);
+        });
+
+        window.addEventListener("mouseup", () => {
+          state.isDraggingSlider = false;
+        });
+
+        freqSlider.addEventListener("touchstart", (e) => {
+          state.isDraggingSlider = true;
+          maybeAutoStartAudio();
+          if (e.touches.length > 0) {
+            updateFreqFromClientX(e.touches[0].clientX);
+          }
+        }, { passive: true });
+
+        window.addEventListener("touchmove", (e) => {
+          if (!state.isDraggingSlider || e.touches.length === 0) return;
+          updateFreqFromClientX(e.touches[0].clientX);
+        }, { passive: true });
+
+        window.addEventListener("touchend", () => {
+          state.isDraggingSlider = false;
+        });
+
+        freqSlider.addEventListener("keydown", (e) => {
+          let ratio = freqToRatio(state.frequency);
+          const step = e.shiftKey ? 0.05 : 0.01;
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+            e.preventDefault();
+            ratio += step;
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+            e.preventDefault();
+            ratio -= step;
+          } else {
+            return;
+          }
+          maybeAutoStartAudio();
+          state.frequency = ratioToFreq(ratio);
+          updateUI();
+        });
+
+        sampleRateSelect.addEventListener("change", () => {
+          state.sampleRate = Number(sampleRateSelect.value);
+          updateUI();
+        });
+
+        bitDepthSelect.addEventListener("change", () => {
+          state.bitDepth = Number(bitDepthSelect.value);
+          updateUI();
+        });
+
+        audioToggleBtn.addEventListener("click", () => {
+          if (state.audioEnabled) {
+            state.userExplicitlyMuted = true;
+            setAudioEnabled(false);
+          } else {
+            state.userExplicitlyMuted = false;
+            setAudioEnabled(true);
+          }
+        });
+
+        modeAnalogBtn.addEventListener("click", () => {
+          state.audioMode = "analog";
+          modeAnalogBtn.classList.add("active");
+          modeDigitalBtn.classList.remove("active");
+          pushAudioParams();
+        });
+
+        modeDigitalBtn.addEventListener("click", () => {
+          state.audioMode = "digital";
+          modeDigitalBtn.classList.add("active");
+          modeAnalogBtn.classList.remove("active");
+          pushAudioParams();
+        });
+
+        aliasingToggleBtn.addEventListener("click", () => {
+          state.showAliasing = !state.showAliasing;
+          aliasingToggleBtn.textContent = `Visualizza Aliasing: ${state.showAliasing ? "ON" : "OFF"}`;
+          aliasingToggleBtn.classList.toggle("on", state.showAliasing);
+          updateUI();
+        });
+
+        timePresetBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.timeWindowMs = Number(btn.dataset.ms);
+            timeWindowLabel.textContent = `${formatItalianNumber(state.timeWindowMs, 1)} ms`;
+            timePresetBtns.forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            drawOscilloscope();
+          });
+        });
+
+        volumeSlider.addEventListener("input", () => {
+          const val = Number(volumeSlider.value);
+          state.volume = val / 100;
+          volumeLabel.textContent = `${val}%`;
+          if (state.audioEnabled && masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime(state.volume * 0.25, audioCtx.currentTime, 0.02);
+          }
+        });
+
+        window.addEventListener("resize", () => {
+          if (currentView === "audio") {
+            resizeCanvas();
+            drawOscilloscope();
+          }
+        });
+
+        window.addEventListener("pageshow", () => {
+          syncControlsFromDOMOrReset();
+          if (currentView === "audio") {
+            resizeCanvas();
+            updateUI();
+          }
+        });
+
+        AppBridge.onEnterAudio = () => {
+          syncControlsFromDOMOrReset();
+          resizeCanvas();
+          updateUI();
+        };
+
+        AppBridge.onLeaveAudio = () => {
+          if (state.audioEnabled) {
+            setAudioEnabled(false);
+          }
+        };
+      })();
+
+      // =======================================================================
+      // 3. MODULO SIMULATORE ALIASING SPAZIALE E MOIRÉ (IMMAGINE / VIDEO 2D)
+      // =======================================================================
+      (function initSpatialSimulator() {
+        const MIN_FREQ = 4;
+        const MAX_FREQ = 160;
+
+        const state = {
+          spatialFreq: 18,
+          sensorRes: 64,
+          sensorType: "mono",
+          videoScale: "mv",
+          pattern: "stripes",
+          profile: "sine",
+          olpf: false,
+          showAliasing: true,
+          gridMode: "auto",
+          angleDeg: 0,
+          isDraggingSlider: false
+        };
+
+        const PATTERN_NAMES = {
+          stripes: "Righe",
+          grid: "Griglia",
+          zoneplate: "Zone Plate",
+          siemens: "Stella Siemens"
+        };
+
+        const canvas = document.getElementById("s_spatialCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const resolutionSelect = document.getElementById("s_resolutionSelect");
+        const sensorTypeSelect = document.getElementById("s_sensorTypeSelect");
+        const videoScaleSelect = document.getElementById("s_videoScaleSelect");
+        const patternLabel = document.getElementById("s_patternLabel");
+        const patternBtns = document.querySelectorAll(".s-pattern-btn");
+        const profileSineBtn = document.getElementById("s_profileSineBtn");
+        const profileSquareBtn = document.getElementById("s_profileSquareBtn");
+        const olpfToggleBtn = document.getElementById("s_olpfToggleBtn");
+        const aliasingToggleBtn = document.getElementById("s_aliasingToggleBtn");
+        const gridToggleBtn = document.getElementById("s_gridToggleBtn");
+        const angleSlider = document.getElementById("s_angleSlider");
+        const angleLabel = document.getElementById("s_angleLabel");
+
+        const freqSlider = document.getElementById("s_freqSlider");
+        const freqThumb = document.getElementById("s_freqThumb");
+        const freqValueBadge = document.getElementById("s_freqValueBadge");
+
+        const aliasingBadge = document.getElementById("s_aliasingBadge");
+        const aliasFreqText = document.getElementById("s_aliasFreqText");
+        const legendAliasingItem = document.getElementById("s_legendAliasingItem");
+
+        const infoFreq = document.getElementById("s_infoFreq");
+        const infoFreqX = document.getElementById("s_infoFreqX");
+        const infoNyquist = document.getElementById("s_infoNyquist");
+        const infoAlias = document.getElementById("s_infoAlias");
+
+        const analogOffscreen = document.createElement("canvas");
+        const analogOffCtx = analogOffscreen.getContext("2d");
+        const sensorOffscreen = document.createElement("canvas");
+        const sensorOffCtx = sensorOffscreen.getContext("2d");
+
+        // Riallineamento controlli al caricamento (previene disallineamenti dopo ricarica morbida F5)
+        function syncControlsFromDOMOrReset() {
+          resolutionSelect.value = String(state.sensorRes);
+          sensorTypeSelect.value = state.sensorType;
+          videoScaleSelect.value = state.videoScale;
+          angleSlider.value = String(state.angleDeg);
+          angleLabel.textContent = `${state.angleDeg}°`;
+        }
+        syncControlsFromDOMOrReset();
+
+        function freqToRatio(freq) {
+          const clamped = Math.max(MIN_FREQ, Math.min(MAX_FREQ, freq));
+          return Math.log(clamped / MIN_FREQ) / Math.log(MAX_FREQ / MIN_FREQ);
+        }
+
+        function ratioToFreq(ratio) {
+          const r = Math.max(0, Math.min(1, ratio));
+          return MIN_FREQ * Math.pow(MAX_FREQ / MIN_FREQ, r);
+        }
+
+        function formatItalianNumber(num, decimals) {
+          return num.toFixed(decimals).replace(".", ",");
+        }
+
+        function formatCycles(c) {
+          return `${formatItalianNumber(c, 1)} cicli`;
+        }
+
+        function getVideoScaleMeta(scale) {
+          switch (scale) {
+            case "ire":
+              return { axisLabel: "Segnale video [IRE]", unit: " IRE", min: 0, max: 100 };
+            case "8bit":
+              return { axisLabel: "Codice digitale 8 bit [16–235]", unit: "", min: 16, max: 235 };
+            case "10bit":
+              return { axisLabel: "Codice digitale 10 bit [64–940]", unit: "", min: 64, max: 940 };
+            case "mv":
+            default:
+              return { axisLabel: "Segnale video [mV]", unit: " mV", min: 0, max: 700 };
+          }
+        }
+
+        function formatVideoTick(normLum, scale) {
+          const meta = getVideoScaleMeta(scale);
+          const val = Math.round(meta.min + normLum * (meta.max - meta.min));
+          return `${val}${meta.unit}`;
+        }
+
+        function computeAliasingInfo(f, fs) {
+          const nyquist = fs / 2;
+          if (f <= nyquist + 1e-6) {
+            return { active: false, aliasFreq: f, kFold: 0, diff: f };
+          }
+          const kFold = Math.round(f / fs);
+          const diff = f - kFold * fs;
+          const aliasFreq = Math.abs(diff);
+          return { active: true, aliasFreq, kFold, diff };
+        }
+
+        function getHorizontalFreq() {
+          const theta = (state.angleDeg * Math.PI) / 180;
+          if (state.pattern === "stripes" || state.pattern === "grid") {
+            return state.spatialFreq * Math.cos(theta);
+          }
+          return state.spatialFreq;
+        }
+
+        function shapeWave(val) {
+          if (state.profile === "square") {
+            return val >= 0 ? 1 : -1;
+          }
+          return val;
+        }
+
+        function evalOpticalIntensity(u, v) {
+          const f = state.spatialFreq;
+          const theta = (state.angleDeg * Math.PI) / 180;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+
+          const du = u - 0.5;
+          const dv = v - 0.5;
+          const ru = du * cosT + dv * sinT;
+          const rv = -du * sinT + dv * cosT;
+
+          if (state.pattern === "stripes") {
+            const phi = 2 * Math.PI * f * (ru + 0.5);
+            return 0.5 + 0.5 * shapeWave(Math.sin(phi));
+          }
+
+          if (state.pattern === "grid") {
+            const wx = shapeWave(Math.sin(2 * Math.PI * f * (ru + 0.5)));
+            const wy = shapeWave(Math.cos(2 * Math.PI * f * rv));
+            return 0.5 + 0.5 * (wx * wy);
+          }
+
+          if (state.pattern === "zoneplate") {
+            const r2 = du * du + dv * dv;
+            const phi = 2 * Math.PI * f * r2;
+            return 0.5 + 0.5 * shapeWave(Math.cos(phi));
+          }
+
+          const spokes = Math.max(4, Math.round(f));
+          const ang = Math.atan2(dv, du) + theta;
+          return 0.5 + 0.5 * shapeWave(Math.cos(spokes * ang));
+        }
+
+        function evalSensorOptical2D(u, v) {
+          if (!state.olpf) {
+            return evalOpticalIntensity(u, v);
+          }
+          const d = 0.52 / state.sensorRes;
+          return (
+            0.20 * evalOpticalIntensity(u, v) +
+            0.20 * evalOpticalIntensity(u - d, v - d) +
+            0.20 * evalOpticalIntensity(u + d, v - d) +
+            0.20 * evalOpticalIntensity(u - d, v + d) +
+            0.20 * evalOpticalIntensity(u + d, v + d)
+          );
+        }
+
+        function evalScanline1D(u, scanV) {
+          if (!state.olpf) {
+            return evalOpticalIntensity(u, scanV);
+          }
+          const d = 0.52 / state.sensorRes;
+          return (
+            0.20 * evalOpticalIntensity(u, scanV) +
+            0.20 * evalOpticalIntensity(u - d, scanV - d) +
+            0.20 * evalOpticalIntensity(u + d, scanV - d) +
+            0.20 * evalOpticalIntensity(u - d, scanV + d) +
+            0.20 * evalOpticalIntensity(u + d, scanV + d)
+          );
+        }
+
+        function captureAndDemosaicSensor() {
+          const N = state.sensorRes;
+          const raw = new Float32Array(N * N);
+
+          for (let y = 0; y < N; y++) {
+            const v = (y + 0.5) / N;
+            for (let x = 0; x < N; x++) {
+              const u = (x + 0.5) / N;
+              raw[y * N + x] = evalSensorOptical2D(u, v);
+            }
+          }
+
+          const rgb = new Float32Array(N * N * 3);
+
+          if (state.sensorType === "mono") {
+            for (let i = 0; i < N * N; i++) {
+              const val = raw[i];
+              rgb[i * 3] = val;
+              rgb[i * 3 + 1] = val;
+              rgb[i * 3 + 2] = val;
+            }
+            return { raw, rgb, N };
+          }
+
+          const get = (cx, cy) => {
+            let sx = cx;
+            let sy = cy;
+            if (sx < 0) sx += 2;
+            else if (sx >= N) sx -= 2;
+            if (sy < 0) sy += 2;
+            else if (sy >= N) sy -= 2;
+            return raw[sy * N + sx];
+          };
+
+          for (let y = 0; y < N; y++) {
+            const evenY = (y & 1) === 0;
+            for (let x = 0; x < N; x++) {
+              const evenX = (x & 1) === 0;
+              let r, g, b;
+
+              if (evenY && evenX) {
+                r = get(x, y);
+                g = 0.25 * (get(x - 1, y) + get(x + 1, y) + get(x, y - 1) + get(x, y + 1));
+                b = 0.25 * (get(x - 1, y - 1) + get(x + 1, y - 1) + get(x - 1, y + 1) + get(x + 1, y + 1));
+              } else if (evenY && !evenX) {
+                r = 0.5 * (get(x - 1, y) + get(x + 1, y));
+                g = get(x, y);
+                b = 0.5 * (get(x, y - 1) + get(x, y + 1));
+              } else if (!evenY && evenX) {
+                r = 0.5 * (get(x, y - 1) + get(x, y + 1));
+                g = get(x, y);
+                b = 0.5 * (get(x - 1, y) + get(x + 1, y));
+              } else {
+                r = 0.25 * (get(x - 1, y - 1) + get(x + 1, y - 1) + get(x - 1, y + 1) + get(x + 1, y + 1));
+                g = 0.25 * (get(x - 1, y) + get(x + 1, y) + get(x, y - 1) + get(x, y + 1));
+                b = get(x, y);
+              }
+
+              const idx = (y * N + x) * 3;
+              rgb[idx] = Math.max(0, Math.min(1, r));
+              rgb[idx + 1] = Math.max(0, Math.min(1, g));
+              rgb[idx + 2] = Math.max(0, Math.min(1, b));
+            }
+          }
+
+          return { raw, rgb, N };
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+          canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawAll() {
+          const width = canvas.clientWidth;
+          const height = canvas.clientHeight;
+          if (width <= 20 || height <= 20) return;
+
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, width, height);
+
+          const scopeHeight = Math.max(170, Math.min(220, Math.floor(height * 0.37)));
+          const topAreaH = height - scopeHeight;
+
+          const scanV = state.pattern === "siemens" ? 0.36 : 0.5;
+          const sensorData = captureAndDemosaicSensor();
+
+          drawTwoUpPanels(width, topAreaH, scanV, sensorData);
+          drawSpatialOscilloscope(width, height, scopeHeight, scanV, sensorData);
+        }
+
+        function drawTwoUpPanels(width, topAreaH, scanV, sensorData) {
+          const padX = 24;
+          const padTop = 44;
+          const padBottom = 14;
+          const gap = 22;
+
+          const availW = (width - padX * 2 - gap) / 2;
+          const availH = topAreaH - padTop - padBottom;
+          const boxSize = Math.max(80, Math.floor(Math.min(availW, availH)));
+
+          const totalRowW = boxSize * 2 + gap;
+          const startX = Math.floor((width - totalRowW) / 2);
+          const leftX = startX;
+          const rightX = startX + boxSize + gap;
+          const boxY = Math.floor(padTop + (availH - boxSize) / 2);
+
+          ctx.fillStyle = "#e5e5e5";
+          ctx.font = "600 12px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText("1. Scena Ottica Reale (Analogica Continua)", leftX, boxY - 6);
+          ctx.fillText(
+            `2. Sensore Digitale (${sensorData.N}×${sensorData.N} px${state.sensorType === "bayer" ? " · Bayer RGGB" : ""}${state.olpf ? " · OLPF" : ""})`,
+            rightX,
+            boxY - 6
+          );
+
+          const aRes = Math.max(160, Math.min(340, boxSize));
+          if (analogOffscreen.width !== aRes || analogOffscreen.height !== aRes) {
+            analogOffscreen.width = aRes;
+            analogOffscreen.height = aRes;
+          }
+          const aImg = analogOffCtx.createImageData(aRes, aRes);
+          const aData = aImg.data;
+          for (let py = 0; py < aRes; py++) {
+            const v = (py + 0.5) / aRes;
+            for (let px = 0; px < aRes; px++) {
+              const u = (px + 0.5) / aRes;
+              const lum = Math.round(evalOpticalIntensity(u, v) * 255);
+              const idx = (py * aRes + px) * 4;
+              aData[idx] = lum;
+              aData[idx + 1] = lum;
+              aData[idx + 2] = lum;
+              aData[idx + 3] = 255;
+            }
+          }
+          analogOffCtx.putImageData(aImg, 0, 0);
+          ctx.drawImage(analogOffscreen, leftX, boxY, boxSize, boxSize);
+
+          const N = sensorData.N;
+          if (sensorOffscreen.width !== N || sensorOffscreen.height !== N) {
+            sensorOffscreen.width = N;
+            sensorOffscreen.height = N;
+          }
+          const sImg = sensorOffCtx.createImageData(N, N);
+          const sData = sImg.data;
+          const rgb = sensorData.rgb;
+          for (let i = 0; i < N * N; i++) {
+            sData[i * 4] = Math.round(rgb[i * 3] * 255);
+            sData[i * 4 + 1] = Math.round(rgb[i * 3 + 1] * 255);
+            sData[i * 4 + 2] = Math.round(rgb[i * 3 + 2] * 255);
+            sData[i * 4 + 3] = 255;
+          }
+          sensorOffCtx.putImageData(sImg, 0, 0);
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(sensorOffscreen, rightX, boxY, boxSize, boxSize);
+          ctx.restore();
+
+          const showGrid =
+            state.gridMode === "on" || (state.gridMode === "auto" && N <= 64);
+          if (showGrid && boxSize / N >= 3) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(0, 168, 232, 0.25)";
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            for (let i = 1; i < N; i++) {
+              const gx = Math.round(rightX + (i / N) * boxSize) + 0.5;
+              const gy = Math.round(boxY + (i / N) * boxSize) + 0.5;
+              ctx.moveTo(gx, boxY);
+              ctx.lineTo(gx, boxY + boxSize);
+              ctx.moveTo(rightX, gy);
+              ctx.lineTo(rightX + boxSize, gy);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.strokeStyle = "#444444";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(leftX + 0.5, boxY + 0.5, boxSize, boxSize);
+          ctx.strokeRect(rightX + 0.5, boxY + 0.5, boxSize, boxSize);
+
+          const scanY = Math.round(boxY + scanV * boxSize) + 0.5;
+          ctx.save();
+          ctx.strokeStyle = "rgba(0, 255, 0, 0.85)";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(leftX, scanY);
+          ctx.lineTo(leftX + boxSize, scanY);
+          ctx.moveTo(rightX, scanY);
+          ctx.lineTo(rightX + boxSize, scanY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawSpatialOscilloscope(width, height, scopeHeight, scanV, sensorData) {
+          const scopeTop = height - scopeHeight;
+          const padLeft = 24;
+          const padRight = 66;
+          const padTop = scopeTop + 24;
+          const padBottom = height - 26;
+
+          const plotW = width - padLeft - padRight;
+          const plotH = padBottom - padTop;
+          if (plotW <= 20 || plotH <= 20) return;
+
+          ctx.strokeStyle = "#2b2b2b";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, scopeTop + 0.5);
+          ctx.lineTo(width, scopeTop + 0.5);
+          ctx.stroke();
+
+          const lumToY = (lum) => padTop + (1 - lum) * plotH;
+          const uToX = (u) => padLeft + u * plotW;
+
+          ctx.font = "10px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          const yTicks = [0, 0.25, 0.5, 0.75, 1.0];
+          for (let i = 0; i < yTicks.length; i++) {
+            const val = yTicks[i];
+            const y = Math.round(lumToY(val)) + 0.5;
+            ctx.strokeStyle = val === 0.5 ? "#4a4a4a" : "#1c1c1c";
+            ctx.beginPath();
+            ctx.moveTo(padLeft, y);
+            ctx.lineTo(padLeft + plotW, y);
+            ctx.stroke();
+
+            ctx.fillStyle = "#cccccc";
+            ctx.fillText(formatVideoTick(val, state.videoScale), padLeft + plotW + 6, y);
+          }
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          const xDivs = 10;
+          for (let i = 0; i <= xDivs; i++) {
+            const u = i / xDivs;
+            const x = Math.round(uToX(u)) + 0.5;
+            ctx.strokeStyle = i === xDivs ? "#444444" : "#1c1c1c";
+            ctx.beginPath();
+            ctx.moveTo(x, padTop);
+            ctx.lineTo(x, padTop + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = "#bbbbbb";
+            ctx.fillText(Math.round(u * 100) + "%", x, padTop + plotH + 5);
+          }
+
+          const scaleMeta = getVideoScaleMeta(state.videoScale);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "11px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText("Posizione sensore [%]", padLeft, padTop - 6);
+
+          ctx.textAlign = "right";
+          ctx.fillText(scaleMeta.axisLabel, padLeft + plotW, padTop - 6);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padLeft, padTop - 2, plotW, plotH + 4);
+          ctx.clip();
+
+          const numPoints = Math.max(400, Math.floor(plotW));
+          ctx.strokeStyle = "#00ff00";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          for (let i = 0; i <= numPoints; i++) {
+            const u = i / numPoints;
+            const lum = evalScanline1D(u, scanV);
+            const x = uToX(u);
+            const y = lumToY(lum);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          const N = sensorData.N;
+          const rowY = Math.min(N - 1, Math.max(0, Math.floor(scanV * N)));
+          const sampleVals = new Float32Array(N);
+          let minS = 1;
+          let maxS = 0;
+
+          for (let col = 0; col < N; col++) {
+            let lum;
+            if (state.sensorType === "mono") {
+              lum = sensorData.raw[rowY * N + col];
+            } else {
+              const idx = (rowY * N + col) * 3;
+              lum =
+                0.2126 * sensorData.rgb[idx] +
+                0.7152 * sensorData.rgb[idx + 1] +
+                0.0722 * sensorData.rgb[idx + 2];
+            }
+            sampleVals[col] = lum;
+            if (lum < minS) minS = lum;
+            if (lum > maxS) maxS = lum;
+          }
+
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          let prevY = null;
+          for (let col = 0; col < N; col++) {
+            const xStart = uToX(col / N);
+            const xEnd = uToX((col + 1) / N);
+            const y = lumToY(sampleVals[col]);
+            if (col === 0) {
+              ctx.moveTo(xStart, y);
+            } else {
+              ctx.lineTo(xStart, prevY);
+              ctx.lineTo(xStart, y);
+            }
+            ctx.lineTo(xEnd, y);
+            prevY = y;
+          }
+          ctx.stroke();
+
+          if (N <= 128) {
+            ctx.fillStyle = "#38bdf8";
+            const radius = N <= 48 ? 3.2 : 2.3;
+            for (let col = 0; col < N; col++) {
+              const xCenter = uToX((col + 0.5) / N);
+              const y = lumToY(sampleVals[col]);
+              ctx.beginPath();
+              ctx.arc(xCenter, y, radius, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          const fx = getHorizontalFreq();
+          const aliasInfo = computeAliasingInfo(fx, N);
+          if (
+            state.showAliasing &&
+            aliasInfo.active &&
+            (state.pattern === "stripes" || state.pattern === "grid")
+          ) {
+            const theta = (state.angleDeg * Math.PI) / 180;
+            const sinT = Math.sin(theta);
+            const amp = state.olpf ? Math.max(0.02, (maxS - minS) * 0.5) : 0.5;
+            const phiBase =
+              Math.PI * (state.spatialFreq - fx) +
+              2 * Math.PI * state.spatialFreq * (scanV - 0.5) * sinT;
+
+            ctx.strokeStyle = "#fb923c";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            for (let i = 0; i <= numPoints; i++) {
+              const u = i / numPoints;
+              const phiAlias =
+                Math.PI * aliasInfo.kFold +
+                2 * Math.PI * aliasInfo.diff * u +
+                phiBase;
+              let waveVal = Math.sin(phiAlias);
+              if (state.pattern === "grid") {
+                const wy = Math.cos(-2 * Math.PI * state.spatialFreq * (u - 0.5) * sinT);
+                waveVal *= wy;
+              }
+              const lum = 0.5 + amp * waveVal;
+              const x = uToX(u);
+              const y = lumToY(lum);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.restore();
+        }
+
+        function updateUI() {
+          const ratio = freqToRatio(state.spatialFreq);
+          freqThumb.style.left = `${ratio * 100}%`;
+          freqSlider.setAttribute("aria-valuenow", Math.round(state.spatialFreq));
+
+          const freqText = formatCycles(state.spatialFreq);
+          freqValueBadge.textContent = freqText;
+          infoFreq.textContent = freqText;
+
+          const fx = getHorizontalFreq();
+          infoFreqX.textContent = formatCycles(fx);
+
+          const nyquist = state.sensorRes / 2;
+          infoNyquist.textContent = formatCycles(nyquist);
+
+          const aliasInfo = computeAliasingInfo(fx, state.sensorRes);
+          const zoneOrSiemensAliased =
+            (state.pattern === "zoneplate" || state.pattern === "siemens") &&
+            state.spatialFreq > nyquist;
+
+          if (aliasInfo.active) {
+            const aliasText = formatCycles(aliasInfo.aliasFreq);
+            infoAlias.textContent = aliasText;
+            infoAlias.style.color = "#fdba74";
+            aliasFreqText.textContent = formatItalianNumber(aliasInfo.aliasFreq, 1);
+            aliasingBadge.classList.toggle("visible", state.showAliasing);
+          } else if (zoneOrSiemensAliased) {
+            infoAlias.textContent = "Zone esterne / centro";
+            infoAlias.style.color = "#fdba74";
+            aliasFreqText.textContent = "locale";
+            aliasingBadge.classList.toggle("visible", state.showAliasing);
+          } else {
+            infoAlias.textContent = "Nessuno";
+            infoAlias.style.color = "#ffffff";
+            aliasingBadge.classList.remove("visible");
+          }
+
+          legendAliasingItem.style.opacity = state.showAliasing ? "1" : "0.35";
+          drawAll();
+        }
+
+        function updateFreqFromClientX(clientX) {
+          const rect = freqSlider.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const ratio = (clientX - rect.left) / rect.width;
+          state.spatialFreq = ratioToFreq(ratio);
+          updateUI();
+        }
+
+        freqSlider.addEventListener("mousedown", (e) => {
+          state.isDraggingSlider = true;
+          updateFreqFromClientX(e.clientX);
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (!state.isDraggingSlider) return;
+          updateFreqFromClientX(e.clientX);
+        });
+
+        window.addEventListener("mouseup", () => {
+          state.isDraggingSlider = false;
+        });
+
+        freqSlider.addEventListener(
+          "touchstart",
+          (e) => {
+            state.isDraggingSlider = true;
+            if (e.touches.length > 0) {
+              updateFreqFromClientX(e.touches[0].clientX);
+            }
+          },
+          { passive: true }
+        );
+
+        window.addEventListener("touchmove", (e) => {
+          if (!state.isDraggingSlider || e.touches.length === 0) return;
+          updateFreqFromClientX(e.touches[0].clientX);
+        }, { passive: true });
+
+        window.addEventListener("touchend", () => {
+          state.isDraggingSlider = false;
+        });
+
+        freqSlider.addEventListener("keydown", (e) => {
+          let ratio = freqToRatio(state.spatialFreq);
+          const step = e.shiftKey ? 0.05 : 0.01;
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+            e.preventDefault();
+            ratio += step;
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+            e.preventDefault();
+            ratio -= step;
+          } else {
+            return;
+          }
+          state.spatialFreq = ratioToFreq(ratio);
+          updateUI();
+        });
+
+        resolutionSelect.addEventListener("change", () => {
+          state.sensorRes = Number(resolutionSelect.value);
+          updateUI();
+        });
+
+        sensorTypeSelect.addEventListener("change", () => {
+          state.sensorType = sensorTypeSelect.value;
+          updateUI();
+        });
+
+        videoScaleSelect.addEventListener("change", () => {
+          state.videoScale = videoScaleSelect.value;
+          drawAll();
+        });
+
+        patternBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.pattern = btn.dataset.pattern;
+            patternLabel.textContent = PATTERN_NAMES[state.pattern] || state.pattern;
+            patternBtns.forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            updateUI();
+          });
+        });
+
+        profileSineBtn.addEventListener("click", () => {
+          state.profile = "sine";
+          profileSineBtn.classList.add("active");
+          profileSquareBtn.classList.remove("active");
+          updateUI();
+        });
+
+        profileSquareBtn.addEventListener("click", () => {
+          state.profile = "square";
+          profileSquareBtn.classList.add("active");
+          profileSineBtn.classList.remove("active");
+          updateUI();
+        });
+
+        olpfToggleBtn.addEventListener("click", () => {
+          state.olpf = !state.olpf;
+          olpfToggleBtn.textContent = `Filtro OLPF (Anti-Aliasing): ${state.olpf ? "ON" : "OFF"}`;
+          olpfToggleBtn.classList.toggle("olpf-on", state.olpf);
+          updateUI();
+        });
+
+        aliasingToggleBtn.addEventListener("click", () => {
+          state.showAliasing = !state.showAliasing;
+          aliasingToggleBtn.textContent = `Visualizza Aliasing (1D): ${state.showAliasing ? "ON" : "OFF"}`;
+          aliasingToggleBtn.classList.toggle("on", state.showAliasing);
+          updateUI();
+        });
+
+        gridToggleBtn.addEventListener("click", () => {
+          if (state.gridMode === "auto") state.gridMode = "on";
+          else if (state.gridMode === "on") state.gridMode = "off";
+          else state.gridMode = "auto";
+
+          const labelMap = { auto: "AUTO", on: "ON", off: "OFF" };
+          gridToggleBtn.textContent = `Griglia fotositi sensore: ${labelMap[state.gridMode]}`;
+          gridToggleBtn.classList.toggle("cyan-on", state.gridMode !== "off");
+          drawAll();
+        });
+
+        angleSlider.addEventListener("input", () => {
+          state.angleDeg = Number(angleSlider.value);
+          angleLabel.textContent = `${state.angleDeg}°`;
+          updateUI();
+        });
+
+        window.addEventListener("resize", () => {
+          if (currentView === "spatial") {
+            resizeCanvas();
+            drawAll();
+          }
+        });
+
+        window.addEventListener("pageshow", () => {
+          syncControlsFromDOMOrReset();
+          if (currentView === "spatial") {
+            resizeCanvas();
+            updateUI();
+          }
+        });
+
+        AppBridge.onEnterSpatial = () => {
+          syncControlsFromDOMOrReset();
+          resizeCanvas();
+          updateUI();
+        };
+      })();
+
+      // =======================================================================
+      // 4. MODULO SCHEDE DIDATTICHE (ESPORTAZIONE WORD .DOC E STAMPA / PDF)
+      // =======================================================================
+      (function initDidacticSheets() {
+        const s1PrintBtn = document.getElementById("s1_printPdfBtn");
+        const s1WordBtn = document.getElementById("s1_downloadWordBtn");
+        const s1DocContent = document.getElementById("s1_documentContent");
+
+        const s2PrintBtn = document.getElementById("s2_printPdfBtn");
+        const s2WordBtn = document.getElementById("s2_downloadWordBtn");
+        const s2DocContent = document.getElementById("s2_documentContent");
+        const s2StatusToast = document.getElementById("s2_statusToast");
+
+        function exportToWord(docEl, title, filename, toastEl) {
+          try {
+            const wordHeader = `
+              <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                    xmlns:w="urn:schemas-microsoft-com:office:word"
+                    xmlns="http://www.w3.org/TR/REC-html40">
+              <head>
+                <meta charset="utf-8" />
+                <title>${title}</title>
+                <style>
+                  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.5; color: #1e293b; }
+                  h1 { font-size: 18pt; color: #0f172a; border-bottom: 2px solid #0f172a; padding-bottom: 6px; }
+                  h2 { font-size: 14pt; color: #0f172a; margin-top: 18px; }
+                  h3 { font-size: 12pt; color: #0f172a; margin-top: 12px; }
+                  p, li { font-size: 11pt; }
+                  code { font-family: Consolas, monospace; background: #f1f5f9; padding: 1px 4px; }
+                </style>
+              </head>
+              <body>
+            `;
+            const wordFooter = "</body></html>";
+            const htmlSource = wordHeader + docEl.innerHTML + wordFooter;
+            const blob = new Blob(["\ufeff", htmlSource], { type: "application/msword" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            if (toastEl) {
+              toastEl.textContent = "File Word (.doc) generato e scaricato correttamente.";
+              toastEl.classList.remove("hidden", "bg-red-50", "border-red-300", "text-red-900");
+              toastEl.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-900");
+              window.setTimeout(() => toastEl.classList.add("hidden"), 4500);
+            }
+          } catch (err) {
+            if (toastEl) {
+              toastEl.textContent = "Errore durante l'esportazione del documento Word.";
+              toastEl.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-900");
+              toastEl.classList.add("bg-red-50", "border-red-300", "text-red-900");
+              window.setTimeout(() => toastEl.classList.add("hidden"), 4500);
+            }
+          }
+        }
+
+        s1PrintBtn.addEventListener("click", () => window.print());
+        s1WordBtn.addEventListener("click", () => {
+          exportToWord(
+            s1DocContent,
+            "Modulo Didattico - Dal Segnale Analogico al Dato Digitale",
+            "scheda_didattica_digitalizzazione.doc",
+            null
+          );
+        });
+
+        s2PrintBtn.addEventListener("click", () => window.print());
+        s2WordBtn.addEventListener("click", () => {
+          exportToWord(
+            s2DocContent,
+            "Scheda Didattica - Aliasing Spaziale, Moiré e Risoluzione del Sensore",
+            "scheda_didattica_aliasing_spaziale.doc",
+            s2StatusToast
+          );
+        });
+      })();
+
+      // =======================================================================
+      // 5. REGISTRAZIONE SERVICE WORKER & INSTALLAZIONE PWA (GITHUB PAGES)
+      // =======================================================================
+      if (
+        "serviceWorker" in navigator &&
+        (location.protocol === "https:" ||
+          location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1")
+      ) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("./sw.js", { scope: "./" })
+            .catch(() => {
+              // Ignora silenziosamente se aperto via file:// o ambiente non supportato
+            });
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const installPwaBtn = document.getElementById("installPwaBtn");
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installPwaBtn) {
+          installPwaBtn.classList.add("visible");
+        }
+      });
+
+      if (installPwaBtn) {
+        installPwaBtn.addEventListener("click", async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            await deferredInstallPrompt.userChoice;
+          } catch (err) {}
+          deferredInstallPrompt = null;
+          installPwaBtn.classList.remove("visible");
+        });
+      }
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        if (installPwaBtn) {
+          installPwaBtn.classList.remove("visible");
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
